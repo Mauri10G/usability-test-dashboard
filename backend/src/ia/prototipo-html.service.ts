@@ -31,6 +31,49 @@ interface RespuestaHtmlGemini {
   html: string;
 }
 
+export function normalizarHtmlGenerado(crudo: string): string {
+  let html = crudo
+    .trim()
+    .replace(/^```(?:html)?\s*/i, '')
+    .replace(/\s*```$/, '')
+    .trim();
+
+  if (/<html\b/i.test(html) && !/<html\b[^>]*\blang\s*=/i.test(html)) {
+    html = html.replace(/<html\b/i, '<html lang="es"');
+  } else {
+    html = html.replace(
+      /(<html\b[^>]*\blang\s*=\s*["'])es-[a-z0-9-]+(["'])/i,
+      '$1es$2',
+    );
+  }
+
+  if (/<style\b[^>]*>[\s\S]*?<\/style\s*>/i.test(html) && !/@media\b/i.test(html)) {
+    html = html.replace(
+      /<\/style\s*>/i,
+      '\n@media (max-width: 640px) { body { padding: 12px; } main { width: 100%; box-sizing: border-box; } }\n</style>',
+    );
+  }
+
+  html = html.replace(
+    /\bhref\s*=\s*(?:"([^"]*)"|'([^']*)')/gi,
+    (completo, doble?: string, simple?: string) => {
+      const valor = (doble ?? simple ?? '').trim();
+      if (valor === '' || valor === '/') return 'href="#"';
+      if (
+        valor.startsWith('/') &&
+        !valor.startsWith('//') &&
+        !/[\s:]/.test(valor)
+      ) {
+        const ancla = valor.replace(/^\/+/, '').replace(/[^\w-]/g, '-') || 'seccion';
+        return `href="#${ancla}"`;
+      }
+      return completo;
+    },
+  );
+
+  return html;
+}
+
 export function validarHtmlPrototipo(respuesta: string): string {
   const html = respuesta
     .trim()
@@ -108,34 +151,71 @@ export class PrototipoHtmlService {
     const hallazgos = this.leerHallazgos(hallazgosJson);
 
     try {
-      const resultado = await this.gemini.generarJson<RespuestaHtmlGemini>({
-        instrucciones: instruccionesHtmlPrototipo(),
-        esquema: {
-          type: 'OBJECT',
-          properties: { html: { type: 'STRING' } },
-          required: ['html'],
-        },
-        partes: [
-          {
-            inline_data: {
-              mime_type: archivo.mimetype,
-              data: archivo.buffer.toString('base64'),
-            },
+      const modelosBase = this.gemini.modelosHtml ?? this.gemini.modelosCaptura;
+      let modelosPendientes = [...modelosBase];
+      let ultimoErrorValidacion: BadGatewayException | null = null;
+      const inicioTotal = Date.now();
+
+      while (modelosPendientes.length > 0) {
+        const transcurrido = Date.now() - inicioTotal;
+        const presupuestoRestante = 140_000 - transcurrido;
+        if (presupuestoRestante < 5_000) break;
+
+        const resultado = await this.gemini.generarJson<RespuestaHtmlGemini>({
+          instrucciones: instruccionesHtmlPrototipo(),
+          esquema: {
+            type: 'OBJECT',
+            properties: { html: { type: 'STRING' } },
+            required: ['html'],
           },
-          { text: pedidoHtmlPrototipo(hallazgos) },
-        ],
-        modelos: this.gemini.modelosCaptura,
-        presupuestoMs: 100_000,
-        intentoMs: 40_000,
-        maxOutputTokens: 16_000,
-      });
-      const html = validarHtmlPrototipo(resultado.datos?.html ?? '');
-      const segundos = Math.round(resultado.ms / 100) / 10;
-      this.log.log(
-        `POST /ia/generar-html-prototipo -> ${resultado.modelo}, ${segundos} s, ` +
-          `${hallazgos.length} hallazgos`,
+          partes: [
+            {
+              inline_data: {
+                mime_type: archivo.mimetype,
+                data: archivo.buffer.toString('base64'),
+              },
+            },
+            { text: pedidoHtmlPrototipo(hallazgos) },
+          ],
+          modelos: modelosPendientes,
+          presupuestoMs: presupuestoRestante,
+          intentoMs: 35_000,
+          maxOutputTokens: 16_000,
+        });
+
+        try {
+          const html = validarHtmlPrototipo(
+            normalizarHtmlGenerado(resultado.datos?.html ?? ''),
+          );
+          const segundos = Math.round((Date.now() - inicioTotal) / 100) / 10;
+          const segundosFinales = segundos > 0 ? segundos : Math.round(resultado.ms / 100) / 10;
+          this.log.log(
+            `POST /ia/generar-html-prototipo -> ${resultado.modelo}, ${segundosFinales} s, ` +
+              `${hallazgos.length} hallazgos`,
+          );
+          return { html, modelo: resultado.modelo, segundos: segundosFinales };
+        } catch (errValidacion) {
+          if (errValidacion instanceof BadGatewayException) {
+            ultimoErrorValidacion = errValidacion;
+            const idx = modelosPendientes.indexOf(resultado.modelo);
+            modelosPendientes =
+              idx >= 0 ? modelosPendientes.slice(idx + 1) : [];
+            this.log.warn(
+              `HTML de ${resultado.modelo} no pasó validación (${errValidacion.message}); ` +
+                `restan ${modelosPendientes.length} modelos`,
+            );
+            continue;
+          }
+          throw errValidacion;
+        }
+      }
+
+      throw (
+        ultimoErrorValidacion ??
+        new BadGatewayException(
+          'Gemini no pudo generar un prototipo HTML válido en este momento. Vuelve a intentarlo.',
+        )
       );
-      return { html, modelo: resultado.modelo, segundos };
     } catch (error) {
       if (error instanceof GeminiNoConfiguradoError) {
         throw new ServiceUnavailableException(

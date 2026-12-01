@@ -367,7 +367,12 @@ export default function EvaluacionCaptura() {
 
       {reporte && evaluada && (
         <>
-          <PrototipoHtml key={`html-${reporte.id}`} reporte={reporte} imagen={evaluada.archivo} />
+          <PrototipoHtml
+            key={`html-${reporte.id}`}
+            reporte={reporte}
+            imagen={evaluada.archivo}
+            imagenUrl={evaluada.url}
+          />
           <MatrizPrototipo key={`matriz-${reporte.id}`} reporte={reporte} />
         </>
       )}

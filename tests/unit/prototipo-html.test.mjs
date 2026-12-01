@@ -5,6 +5,7 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const {
   PrototipoHtmlService,
+  normalizarHtmlGenerado,
   validarHtmlPrototipo,
 } = require('../../backend/dist/ia/prototipo-html.service.js');
 
@@ -85,5 +86,67 @@ test('genera HTML con la imagen y las recomendaciones, sin llamar a Gemini real'
   assert.match(opcionesRecibidas.instrucciones, /no copies nombres, identificaciones/i);
   assert.match(opcionesRecibidas.instrucciones, /TODOS los hallazgos/i);
   assert.match(opcionesRecibidas.instrucciones, /paso visual de confirmación/i);
+  assert.match(opcionesRecibidas.instrucciones, /ihc-inspector/i);
+  assert.match(opcionesRecibidas.instrucciones, /skip-link/i);
   assert.equal(opcionesRecibidas.maxOutputTokens, 16_000);
+});
+
+test('reintenta con el siguiente modelo si el primer HTML no supera la validación', async () => {
+  const modelosUsados = [];
+  const gemini = {
+    modelosCaptura: ['modelo-invalido', 'modelo-valido'],
+    generarJson: async (opciones) => {
+      const actual = opciones.modelos[0];
+      modelosUsados.push(actual);
+      if (actual === 'modelo-invalido') {
+        return {
+          datos: { html: '<html><body>incompleto</body></html>' },
+          modelo: 'modelo-invalido',
+          ms: 400,
+        };
+      }
+      return {
+        datos: { html: documento },
+        modelo: 'modelo-valido',
+        ms: 900,
+      };
+    },
+  };
+  const service = new PrototipoHtmlService(gemini);
+  const hallazgos = [
+    {
+      heuristica: 'H5',
+      titulo: 'Sin ayuda preventiva',
+      problema: 'No indica formato.',
+      ubicacion: 'Formulario',
+      recomendacion: 'Agregar texto de ayuda.',
+    },
+  ];
+  const resultado = await service.generar(
+    {
+      originalname: 'login.png',
+      mimetype: 'image/png',
+      size: 4,
+      buffer: Buffer.from('test'),
+    },
+    JSON.stringify(hallazgos),
+  );
+  assert.deepEqual(modelosUsados, ['modelo-invalido', 'modelo-valido']);
+  assert.equal(resultado.modelo, 'modelo-valido');
+  assert.match(resultado.html, /Content-Security-Policy/);
+});
+
+test('normaliza ausencia de @media y rutas relativas internas sin aceptar URLs externas', () => {
+  const sinMedia =
+    '<!doctype html><html lang="es-EC"><head><meta name="viewport" content="width=device-width, initial-scale=1">' +
+    '<title>Login</title><style>body { margin: 0; }</style></head>' +
+    '<body><main><a href="">Inicio</a><a href="/recuperar">Recuperar</a></main></body></html>';
+  const validado = validarHtmlPrototipo(normalizarHtmlGenerado(sinMedia));
+  assert.match(validado, /lang="es"/);
+  assert.match(validado, /@media\b/);
+  assert.match(validado, /href="#"/);
+  assert.match(validado, /href="#recuperar"/);
+
+  const conExterno = sinMedia.replace('href="/recuperar"', 'href="https://malicioso.example"');
+  assert.throws(() => validarHtmlPrototipo(normalizarHtmlGenerado(conExterno)));
 });

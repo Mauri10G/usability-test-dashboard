@@ -23,9 +23,16 @@ const MODELOS_POR_DEFECTO = [
 // Se cambia con GEMINI_MODELOS_CAPTURA.
 const MODELOS_CAPTURA_POR_DEFECTO = [
   'gemini-3-flash-preview',
-  'gemini-3.8-flash',
-  'gemini-3.1-flash-lite-preview',
+  'gemini-3.5-flash-lite',
   'gemini-flash-lite-latest',
+  'gemini-3.1-flash-lite',
+];
+
+const MODELOS_HTML_POR_DEFECTO = [
+  'gemini-flash-lite-latest',
+  'gemini-3.5-flash-lite',
+  'gemini-3.6-flash',
+  'gemini-3-flash-preview',
 ];
 
 function listaDeEntorno(variable: string, porDefecto: string[]): string[] {
@@ -88,6 +95,10 @@ export class GeminiService {
 
   get modelosCaptura(): string[] {
     return listaDeEntorno('GEMINI_MODELOS_CAPTURA', MODELOS_CAPTURA_POR_DEFECTO);
+  }
+
+  get modelosHtml(): string[] {
+    return listaDeEntorno('GEMINI_MODELOS_HTML', MODELOS_HTML_POR_DEFECTO);
   }
 
   async generarJson<T>(opciones: OpcionesGemini): Promise<RespuestaGemini<T>> {

@@ -1551,14 +1551,168 @@ fieldset.observacion-box {
   margin-top: 24px;
 }
 
+.prototipo-checklist {
+  margin: 12px 0;
+  padding: 10px 14px;
+  border: 1px solid var(--borde-suave);
+  border-radius: 8px;
+  background: var(--fondo);
+}
+
+.prototipo-checklist summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--primario);
+  font-size: 14px;
+}
+
+.prototipo-checklist-lista {
+  margin: 10px 0 2px;
+  padding-left: 20px;
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+
+.prototipo-checklist-lista li + li {
+  margin-top: 6px;
+}
+
+.prototipo-barra-vista {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin-top: 16px;
+}
+
+.prototipo-modos {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.modo-btn {
+  background: var(--superficie);
+  color: var(--texto);
+  border: 1px solid var(--borde-campo);
+  border-radius: 6px;
+  padding: 6px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.modo-btn:hover {
+  background: var(--primario-suave);
+}
+
+.modo-btn.activo {
+  background: var(--primario);
+  color: #ffffff;
+  border-color: var(--primario);
+}
+
+.prototipo-comparacion {
+  display: grid;
+  grid-template-columns: minmax(280px, 1fr) minmax(340px, 1.25fr);
+  gap: 16px;
+  margin-top: 12px;
+  align-items: stretch;
+}
+
+@media (max-width: 960px) {
+  .prototipo-comparacion {
+    grid-template-columns: 1fr;
+  }
+}
+
+.prototipo-panel {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--borde-campo);
+  border-radius: 8px;
+  overflow: hidden;
+  background: #f8fafc;
+}
+
+.prototipo-panel-despues {
+  border-color: var(--primario);
+  box-shadow: 0 0 0 1px var(--primario);
+}
+
+.prototipo-panel-titulo {
+  padding: 8px 12px;
+  font-size: 13px;
+  font-weight: 700;
+  background: #e2e8f0;
+  color: #1e293b;
+  border-bottom: 1px solid var(--borde-suave);
+}
+
+.prototipo-panel-despues .prototipo-panel-titulo {
+  background: var(--primario);
+  color: #ffffff;
+  border-bottom-color: var(--primario);
+}
+
+.prototipo-original-contenedor {
+  flex: 1;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 12px;
+  background: #f1f5f9;
+  max-height: 760px;
+  overflow: auto;
+}
+
+.prototipo-original-contenedor img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border: 1px solid var(--borde-suave);
+  border-radius: 6px;
+  background: #ffffff;
+}
+
 .html-prototipo-preview {
   display: block;
   width: 100%;
-  min-height: 680px;
+  min-height: 740px;
   margin-top: 12px;
   border: 1px solid var(--borde-campo);
   border-radius: 8px;
   background: #fff;
+}
+
+.html-prototipo-preview.en-comparacion {
+  margin-top: 0;
+  border: none;
+  border-radius: 0;
+  min-height: 740px;
+  flex: 1;
+}
+
+.prototipo-contenedor-movil {
+  display: flex;
+  justify-content: center;
+  padding: 16px;
+  margin-top: 12px;
+  background: #f1f5f9;
+  border: 1px solid var(--borde-suave);
+  border-radius: 8px;
+}
+
+.html-prototipo-preview.vista-movil {
+  width: 390px;
+  max-width: 100%;
+  min-height: 760px;
+  margin-top: 0;
+  border-radius: 18px;
+  border: 3px solid #334155;
+  box-shadow: 0 10px 25px rgba(15, 23, 42, 0.15);
 }
 
 /* ---- Modulo 4: Comparacion, SUS, Plan de evaluacion y Edicion IA ---- */
