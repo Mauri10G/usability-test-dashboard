@@ -8,11 +8,11 @@
 - **Asignatura:** Interacción Humano–Computador (Quinto Semestre)
 - **Período académico:** 2026
 - **Título del proyecto:** **Usability Test Dashboard 2.0**: Rediseño UX/UI, evaluación de usabilidad, inteligencia artificial y SCRUM
-- **Integrantes:**
-  - Erick López Yantalema (Product Owner / Scrum Master)
-  - Mauricio Guevara (Desarrollador Full-Stack / IA)
-  - Juan Carvajal (UX / QA & Evaluación)
-  - Eduardo Chicaiza (Diseño UX/UI & Prototipado)
+- **Integrantes y usuarios GitHub:**
+  - Erick López Yantalema (`@ErickAloy871`) — Product Owner / Scrum Master
+  - Mauricio Guevara (`@Mauri10G`) — Desarrollador Full-Stack / IA
+  - Juan Carvajal (`@juanjose1234456787654`) — UX / QA & Evaluación Heurística
+  - Eduardo Chicaiza (`@Junior-eng-software`) — Diseño UX/UI & Prototipado
 - **Rama de entrega:** `develop`
 - **Instrucciones de ejecución:** Ver [`README.md`](../README.md)
 

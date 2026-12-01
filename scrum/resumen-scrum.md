@@ -2,12 +2,12 @@
 
 ## 1. Equipo y roles
 
-| Integrante | Rol SCRUM | Responsabilidades principales |
-|---|---|---|
-| **Erick López Yantalema** | Product Owner / Scrum Master | Priorización de Product Backlog, validación de criterios de aceptación, facilitación de retrospectivas y coordinación de sprints. |
-| **Mauricio Guevara** (`Mauri10G`) | Desarrollador Full-Stack / IA | Arquitectura NestJS + React, persistencia SQLite, módulo de IA con Gemini/reglas, módulo de comparación y pruebas automatizadas. |
-| **Juan Carvajal** | UX / QA & Evaluación | Diagnóstico heurístico de Nielsen, protocolo de pruebas con usuarios, aplicación de SUS y verificación de accesibilidad WCAG AA. |
-| **Eduardo Chicaiza** | Diseño UX/UI & Prototipado | Wireframes de baja y alta fidelidad, principios Gestalt/IHC, pruebas responsive y documentación de diseño. |
+| Integrante | Usuario GitHub | Rol SCRUM | Responsabilidades y aportes concretos |
+|---|---|---|---|
+| **Erick López Yantalema** | `@ErickAloy871` | Product Owner / Scrum Master | Priorización de Product Backlog (HU-01 a HU-14), configuración de tablero SCRUM e issues Sprint 1, validación de criterios de aceptación y facilitación de retrospectivas. |
+| **Mauricio Guevara** | `@Mauri10G` | Desarrollador Full-Stack / IA | Arquitectura NestJS + React, persistencia SQLite (`fcbf391`), integración IA con Gemini/reglas/bocetos (`1f2399b`), módulo de comparación (HU-03), exportación `.md`/PDF y pruebas automatizadas (`6131c42`). |
+| **Juan Carvajal** | `@juanjose1234456787654` | UX / QA & Evaluación | Diagnóstico heurístico de Nielsen (23 hallazgos sobre `dee5f22`), revisión POUR/WCAG AA, protocolo de pruebas con usuarios, aplicación de SUS (`P01–P06`) y validación comparativa. |
+| **Eduardo Chicaiza** | `@Junior-eng-software` | Diseño UX/UI & Prototipado | User flow, wireframes de baja y alta fidelidad SVG (`fe25bcb`), diseño centrado en el usuario (Gestalt, carga cognitiva) y pruebas responsive en móvil. |
 
 ## 2. Resumen de Sprints (Cronograma y evidencia de cierre)
 
