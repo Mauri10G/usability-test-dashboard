@@ -11,6 +11,22 @@ import {
   Severidad,
 } from '../api';
 import { ETIQUETA_SEVERIDAD, mensajeError, momento } from '../formato';
+import {
+  exportarBacklogMarkdown,
+  exportarBacklogPdf,
+  HistoriaExportable,
+} from '../utils/exportar';
+
+interface BorradorSugerencia {
+  nombre: string;
+  descripcion: string;
+  criteriosText: string;
+  tareasTecnicasText: string;
+  businessValue: number;
+  storyPoints: number;
+  decision: 'pendiente' | 'aceptada' | 'editada' | 'descartada';
+  editando: boolean;
+}
 
 const SEVERIDADES: Severidad[] = ['alta', 'media', 'baja'];
 
@@ -34,14 +50,39 @@ export default function AnalisisIA() {
   const [sugerencias, setSugerencias] = useState<
     Record<string, EstadoSugerencia>
   >({});
+  const [borradores, setBorradores] = useState<
+    Record<string, BorradorSugerencia>
+  >({});
+
+  function inicializarBorradores(res: AnalisisUx) {
+    const mapa: Record<string, BorradorSugerencia> = {};
+    for (const s of res.sugerencias) {
+      mapa[s.categoria] = {
+        nombre: s.nombre,
+        descripcion: s.descripcion,
+        criteriosText: s.criteriosAceptacion.join('\n'),
+        tareasTecnicasText: [
+          `Analizar y corregir incidencias de ${s.categoria} en interfaz`,
+          'Agregar validación y pruebas de verificación',
+        ].join('\n'),
+        businessValue: s.businessValue,
+        storyPoints: s.storyPoints,
+        decision: 'pendiente',
+        editando: false,
+      };
+    }
+    setBorradores(mapa);
+  }
 
   async function analizar(p = pantalla) {
     setCargando(true);
     setError(null);
     try {
-      setAnalisis(
-        await analizarObservaciones(p ? { pantallaEvaluada: p } : {}),
+      const res = await analizarObservaciones(
+        p ? { pantallaEvaluada: p } : {},
       );
+      setAnalisis(res);
+      inicializarBorradores(res);
       setSugerencias({});
       setFiltroCategoria('');
     } catch (err) {
@@ -64,17 +105,39 @@ export default function AnalisisIA() {
   }, []);
 
   async function agregarAlBacklog(s: HistoriaSugerida) {
+    const b = borradores[s.categoria];
+    const nombre = b?.nombre.trim() || s.nombre;
+    const descBase = b?.descripcion.trim() || s.descripcion;
+    const criterios = b
+      ? b.criteriosText
+          .split('\n')
+          .map((x) => x.trim())
+          .filter(Boolean)
+      : s.criteriosAceptacion;
+    const tareasTec = b
+      ? b.tareasTecnicasText
+          .split('\n')
+          .map((x) => x.trim())
+          .filter(Boolean)
+      : [];
+    const bv = b?.businessValue ?? s.businessValue;
+    const sp = b?.storyPoints ?? s.storyPoints;
+
     setSugerencias((prev) => ({ ...prev, [s.categoria]: { tipo: 'guardando' } }));
     try {
       const creada = await crearHistoria({
         codigo: s.codigoSugerido,
-        nombre: s.nombre,
+        nombre,
         descripcion:
-          `${s.descripcion}\n\nCriterios de aceptación:\n` +
-          s.criteriosAceptacion.map((c) => `- ${c}`).join('\n') +
+          `${descBase}\n\n` +
+          (tareasTec.length
+            ? `Tareas técnicas:\n${tareasTec.map((t) => `- ${t}`).join('\n')}\n\n`
+            : '') +
+          `Criterios de aceptación:\n` +
+          criterios.map((c) => `- ${c}`).join('\n') +
           `\n\nSugerida por el análisis con IA: ${s.motivo}`,
-        businessValue: s.businessValue,
-        storyPoints: s.storyPoints,
+        businessValue: bv,
+        storyPoints: sp,
         sprint: null,
         estado: 'por_hacer',
         responsable: '',
@@ -82,6 +145,14 @@ export default function AnalisisIA() {
       setSugerencias((prev) => ({
         ...prev,
         [s.categoria]: { tipo: 'agregada', codigo: creada.codigo },
+      }));
+      setBorradores((prev) => ({
+        ...prev,
+        [s.categoria]: {
+          ...prev[s.categoria],
+          decision: prev[s.categoria]?.decision === 'editada' ? 'editada' : 'aceptada',
+          editando: false,
+        },
       }));
     } catch (err) {
       const mensaje =
@@ -297,9 +368,117 @@ export default function AnalisisIA() {
 
           {analisis.totalObservaciones > 0 && (
             <section className="card" aria-labelledby="t-sugerencias">
-              <h3 id="t-sugerencias" className="card-title">
-                Historias de usuario sugeridas para el backlog
-              </h3>
+              <div className="toolbar">
+                <h3 id="t-sugerencias" className="card-title" style={{ margin: 0 }}>
+                  Borrador de Sprint Backlog asistido por IA
+                </h3>
+                {analisis.sugerencias.length > 0 && (
+                  <div className="page-header-actions">
+                    <button
+                      type="button"
+                      className="secondary-btn"
+                      onClick={() => {
+                        const resumenTexto = [
+                          analisis.resumen.texto,
+                          ...analisis.resumen.puntos.map((p) => `- ${p}`),
+                        ].join('\n');
+                        const exportables: HistoriaExportable[] =
+                          analisis.sugerencias
+                            .filter(
+                              (s) =>
+                                borradores[s.categoria]?.decision !== 'descartada',
+                            )
+                            .map((s) => {
+                              const b = borradores[s.categoria];
+                              return {
+                                codigo: s.codigoSugerido,
+                                nombre: b?.nombre ?? s.nombre,
+                                descripcion: b?.descripcion ?? s.descripcion,
+                                businessValue:
+                                  b?.businessValue ?? s.businessValue,
+                                storyPoints: b?.storyPoints ?? s.storyPoints,
+                                criteriosAceptacion: b
+                                  ? b.criteriosText
+                                      .split('\n')
+                                      .map((x) => x.trim())
+                                      .filter(Boolean)
+                                  : s.criteriosAceptacion,
+                                tareasTecnicas: b
+                                  ? b.tareasTecnicasText
+                                      .split('\n')
+                                      .map((x) => x.trim())
+                                      .filter(Boolean)
+                                  : [],
+                                hallazgoVinculado: s.evidencia
+                                  .map((e) => `${e.texto} (${e.pantallaEvaluada})`)
+                                  .join('; '),
+                                decisionHumana: b?.decision ?? 'pendiente',
+                              };
+                            });
+                        exportarBacklogMarkdown(
+                          'sprint-backlog-ia.md',
+                          'Sprint Backlog asistido por IA',
+                          resumenTexto,
+                          exportables,
+                        );
+                      }}
+                    >
+                      Exportar .md
+                    </button>
+                    <button
+                      type="button"
+                      className="secondary-btn"
+                      onClick={() => {
+                        const resumenTexto = [
+                          analisis.resumen.texto,
+                          ...analisis.resumen.puntos.map((p) => `- ${p}`),
+                        ].join('\n');
+                        const exportables: HistoriaExportable[] =
+                          analisis.sugerencias
+                            .filter(
+                              (s) =>
+                                borradores[s.categoria]?.decision !== 'descartada',
+                            )
+                            .map((s) => {
+                              const b = borradores[s.categoria];
+                              return {
+                                codigo: s.codigoSugerido,
+                                nombre: b?.nombre ?? s.nombre,
+                                descripcion: b?.descripcion ?? s.descripcion,
+                                businessValue:
+                                  b?.businessValue ?? s.businessValue,
+                                storyPoints: b?.storyPoints ?? s.storyPoints,
+                                criteriosAceptacion: b
+                                  ? b.criteriosText
+                                      .split('\n')
+                                      .map((x) => x.trim())
+                                      .filter(Boolean)
+                                  : s.criteriosAceptacion,
+                                tareasTecnicas: b
+                                  ? b.tareasTecnicasText
+                                      .split('\n')
+                                      .map((x) => x.trim())
+                                      .filter(Boolean)
+                                  : [],
+                                hallazgoVinculado: s.evidencia
+                                  .map((e) => `${e.texto} (${e.pantallaEvaluada})`)
+                                  .join('; '),
+                                decisionHumana: b?.decision ?? 'pendiente',
+                              };
+                            });
+                        exportarBacklogPdf(
+                          'sprint-backlog-ia.pdf',
+                          'Sprint Backlog asistido por IA',
+                          resumenTexto,
+                          exportables,
+                        );
+                      }}
+                    >
+                      Exportar PDF
+                    </button>
+                  </div>
+                )}
+              </div>
               {analisis.sugerencias.length === 0 ? (
                 <p className="subtitle" style={{ margin: 0 }}>
                   No hay problemas recurrentes: ninguna categoría aparece en{' '}
@@ -310,9 +489,24 @@ export default function AnalisisIA() {
               ) : (
                 analisis.sugerencias.map((s) => {
                   const estado = sugerencias[s.categoria];
+                  const b = borradores[s.categoria];
+                  const descartada = b?.decision === 'descartada';
+                  const criteriosVisibles = b
+                    ? b.criteriosText
+                        .split('\n')
+                        .map((x) => x.trim())
+                        .filter(Boolean)
+                    : s.criteriosAceptacion;
+                  const tareasVisibles = b
+                    ? b.tareasTecnicasText
+                        .split('\n')
+                        .map((x) => x.trim())
+                        .filter(Boolean)
+                    : [];
+
                   return (
                     <article
-                      className="sugerencia"
+                      className={`sugerencia ${descartada ? 'sugerencia-descartada' : ''}`}
                       key={s.categoria}
                       aria-labelledby={`sug-${s.categoria}`}
                     >
@@ -320,28 +514,158 @@ export default function AnalisisIA() {
                         <span className="badge badge-categoria">
                           {s.codigoSugerido}
                         </span>
-                        <h4 id={`sug-${s.categoria}`}>{s.nombre}</h4>
+                        <h4 id={`sug-${s.categoria}`}>{b?.nombre ?? s.nombre}</h4>
+                        {b && b.decision !== 'pendiente' && (
+                          <span className="pill">{b.decision}</span>
+                        )}
                       </div>
-                      <p className="descripcion">{s.descripcion}</p>
-                      <div className="sugerencia-datos">
-                        <span>
-                          <strong>Business Value:</strong> {s.businessValue}
-                        </span>
-                        <span>
-                          <strong>Story Points:</strong> {s.storyPoints}
-                        </span>
-                        <span>
-                          <strong>Cociente de Decisión:</strong>{' '}
-                          {(s.businessValue / s.storyPoints).toFixed(2)}
-                        </span>
-                      </div>
-                      <h5>Criterios de aceptación</h5>
-                      <ul>
-                        {s.criteriosAceptacion.map((c) => (
-                          <li key={c}>{c}</li>
-                        ))}
-                      </ul>
-                      <h5>Evidencia</h5>
+
+                      {b?.editando ? (
+                        <div className="sugerencia-edicion">
+                          <label htmlFor={`edit-nombre-${s.categoria}`}>
+                            Título de la historia
+                          </label>
+                          <input
+                            id={`edit-nombre-${s.categoria}`}
+                            type="text"
+                            value={b.nombre}
+                            onChange={(e) =>
+                              setBorradores((prev) => ({
+                                ...prev,
+                                [s.categoria]: {
+                                  ...prev[s.categoria],
+                                  nombre: e.target.value,
+                                },
+                              }))
+                            }
+                          />
+                          <label htmlFor={`edit-desc-${s.categoria}`}>
+                            Descripción
+                          </label>
+                          <textarea
+                            id={`edit-desc-${s.categoria}`}
+                            rows={2}
+                            value={b.descripcion}
+                            onChange={(e) =>
+                              setBorradores((prev) => ({
+                                ...prev,
+                                [s.categoria]: {
+                                  ...prev[s.categoria],
+                                  descripcion: e.target.value,
+                                },
+                              }))
+                            }
+                          />
+                          <label htmlFor={`edit-tec-${s.categoria}`}>
+                            Tareas técnicas (una por línea)
+                          </label>
+                          <textarea
+                            id={`edit-tec-${s.categoria}`}
+                            rows={2}
+                            value={b.tareasTecnicasText}
+                            onChange={(e) =>
+                              setBorradores((prev) => ({
+                                ...prev,
+                                [s.categoria]: {
+                                  ...prev[s.categoria],
+                                  tareasTecnicasText: e.target.value,
+                                },
+                              }))
+                            }
+                          />
+                          <label htmlFor={`edit-crit-${s.categoria}`}>
+                            Criterios de aceptación (uno por línea)
+                          </label>
+                          <textarea
+                            id={`edit-crit-${s.categoria}`}
+                            rows={3}
+                            value={b.criteriosText}
+                            onChange={(e) =>
+                              setBorradores((prev) => ({
+                                ...prev,
+                                [s.categoria]: {
+                                  ...prev[s.categoria],
+                                  criteriosText: e.target.value,
+                                },
+                              }))
+                            }
+                          />
+                          <div className="button-row" style={{ marginTop: 10 }}>
+                            <button
+                              type="button"
+                              className="submit-btn"
+                              onClick={() =>
+                                setBorradores((prev) => ({
+                                  ...prev,
+                                  [s.categoria]: {
+                                    ...prev[s.categoria],
+                                    editando: false,
+                                    decision: 'editada',
+                                  },
+                                }))
+                              }
+                            >
+                              Guardar revisión
+                            </button>
+                            <button
+                              type="button"
+                              className="secondary-btn"
+                              onClick={() =>
+                                setBorradores((prev) => ({
+                                  ...prev,
+                                  [s.categoria]: {
+                                    ...prev[s.categoria],
+                                    editando: false,
+                                  },
+                                }))
+                              }
+                            >
+                              Cancelar
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <>
+                          <p className="descripcion">
+                            {b?.descripcion ?? s.descripcion}
+                          </p>
+                          <div className="sugerencia-datos">
+                            <span>
+                              <strong>Business Value:</strong>{' '}
+                              {b?.businessValue ?? s.businessValue}
+                            </span>
+                            <span>
+                              <strong>Story Points:</strong>{' '}
+                              {b?.storyPoints ?? s.storyPoints}
+                            </span>
+                            <span>
+                              <strong>Cociente de Decisión:</strong>{' '}
+                              {(
+                                (b?.businessValue ?? s.businessValue) /
+                                (b?.storyPoints ?? s.storyPoints)
+                              ).toFixed(2)}
+                            </span>
+                          </div>
+                          {tareasVisibles.length > 0 && (
+                            <>
+                              <h5>Tareas técnicas</h5>
+                              <ul>
+                                {tareasVisibles.map((t) => (
+                                  <li key={t}>{t}</li>
+                                ))}
+                              </ul>
+                            </>
+                          )}
+                          <h5>Criterios de aceptación</h5>
+                          <ul>
+                            {criteriosVisibles.map((c) => (
+                              <li key={c}>{c}</li>
+                            ))}
+                          </ul>
+                        </>
+                      )}
+
+                      <h5>Evidencia y hallazgos vinculados</h5>
                       <ul>
                         {s.evidencia.map((e) => (
                           <li key={e.texto}>
@@ -362,17 +686,66 @@ export default function AnalisisIA() {
                             {estado.codigo} agregada al backlog.{' '}
                             <Link to="/backlog">Ver el backlog</Link>
                           </p>
-                        ) : (
+                        ) : descartada ? (
                           <button
                             type="button"
-                            className="submit-btn"
-                            onClick={() => agregarAlBacklog(s)}
-                            disabled={estado?.tipo === 'guardando'}
+                            className="secondary-btn"
+                            onClick={() =>
+                              setBorradores((prev) => ({
+                                ...prev,
+                                [s.categoria]: {
+                                  ...prev[s.categoria],
+                                  decision: 'pendiente',
+                                },
+                              }))
+                            }
                           >
-                            {estado?.tipo === 'guardando'
-                              ? 'Agregando…'
-                              : `Agregar ${s.codigoSugerido} al backlog`}
+                            Restaurar sugerencia
                           </button>
+                        ) : (
+                          <>
+                            <button
+                              type="button"
+                              className="submit-btn"
+                              onClick={() => agregarAlBacklog(s)}
+                              disabled={estado?.tipo === 'guardando'}
+                            >
+                              {estado?.tipo === 'guardando'
+                                ? 'Agregando…'
+                                : `Aceptar y agregar ${s.codigoSugerido}`}
+                            </button>
+                            <button
+                              type="button"
+                              className="secondary-btn"
+                              onClick={() =>
+                                setBorradores((prev) => ({
+                                  ...prev,
+                                  [s.categoria]: {
+                                    ...prev[s.categoria],
+                                    editando: true,
+                                  },
+                                }))
+                              }
+                            >
+                              Editar borrador
+                            </button>
+                            <button
+                              type="button"
+                              className="secondary-btn"
+                              onClick={() =>
+                                setBorradores((prev) => ({
+                                  ...prev,
+                                  [s.categoria]: {
+                                    ...prev[s.categoria],
+                                    decision: 'descartada',
+                                    editando: false,
+                                  },
+                                }))
+                              }
+                            >
+                              Descartar
+                            </button>
+                          </>
                         )}
                         {estado?.tipo === 'error' && (
                           <p className="error-text" role="alert">

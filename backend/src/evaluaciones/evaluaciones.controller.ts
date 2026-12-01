@@ -6,6 +6,7 @@ import {
   HttpCode,
   NotFoundException,
   Param,
+  Patch,
   Post,
 } from '@nestjs/common';
 import { EvaluacionesService } from './evaluaciones.service';
@@ -28,6 +29,16 @@ export class EvaluacionesController {
   @Get(':id')
   async obtenerUna(@Param('id') id: string) {
     const prueba = await this.service.obtenerUna(id);
+    if (!prueba) {
+      throw new NotFoundException(`No existe una prueba con id ${id}`);
+    }
+    return prueba;
+  }
+
+  // Permite editar una prueba registrada para corregir errores de digitación (HU-13).
+  @Patch(':id')
+  async actualizar(@Param('id') id: string, @Body() dto: CreatePruebaDto) {
+    const prueba = await this.service.actualizar(id, dto);
     if (!prueba) {
       throw new NotFoundException(`No existe una prueba con id ${id}`);
     }

@@ -10,6 +10,10 @@ import {
   listarHistorias,
   STORY_POINTS_VALIDOS,
 } from '../api';
+import {
+  exportarBacklogMarkdown,
+  exportarBacklogPdf,
+} from '../utils/exportar';
 
 interface Errores {
   [key: string]: string;
@@ -196,11 +200,65 @@ export default function Backlog() {
 
   return (
     <div className="page">
-      <h2>Product Backlog</h2>
-      <p className="subtitle">
-        HU-06 · Historias de usuario priorizadas por Cociente de Decisión
-        (Business Value ÷ Story Points).
-      </p>
+      <div className="page-header">
+        <div>
+          <h2>Product Backlog</h2>
+          <p className="subtitle">
+            Historias de usuario priorizadas por Cociente de Decisión (Business
+            Value ÷ Story Points).
+          </p>
+        </div>
+        {historias.length > 0 && (
+          <div className="page-header-actions">
+            <button
+              type="button"
+              className="secondary-btn"
+              onClick={() =>
+                exportarBacklogMarkdown(
+                  'product-backlog.md',
+                  'Product Backlog — Usability Test Dashboard 2.0',
+                  null,
+                  historias.map((h) => ({
+                    codigo: h.codigo,
+                    nombre: h.nombre,
+                    descripcion: h.descripcion,
+                    businessValue: h.businessValue,
+                    storyPoints: h.storyPoints,
+                    sprint: h.sprint,
+                    estado: ETIQUETA_ESTADO[h.estado],
+                    responsable: h.responsable,
+                  })),
+                )
+              }
+            >
+              Exportar .md
+            </button>
+            <button
+              type="button"
+              className="secondary-btn"
+              onClick={() =>
+                exportarBacklogPdf(
+                  'product-backlog.pdf',
+                  'Product Backlog — Usability Test Dashboard 2.0',
+                  null,
+                  historias.map((h) => ({
+                    codigo: h.codigo,
+                    nombre: h.nombre,
+                    descripcion: h.descripcion,
+                    businessValue: h.businessValue,
+                    storyPoints: h.storyPoints,
+                    sprint: h.sprint,
+                    estado: ETIQUETA_ESTADO[h.estado],
+                    responsable: h.responsable,
+                  })),
+                )
+              }
+            >
+              Exportar PDF
+            </button>
+          </div>
+        )}
+      </div>
 
       {cargando ? (
         <p className="subtitle">Cargando backlog...</p>

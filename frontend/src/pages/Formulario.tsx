@@ -1,7 +1,37 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { crearPrueba, ErrorApi, Prueba, Severidad } from '../api';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import {
+  actualizarPrueba,
+  crearPrueba,
+  ErrorApi,
+  obtenerPrueba,
+  Prueba,
+  Severidad,
+} from '../api';
 import { ETIQUETA_SEVERIDAD, SIGNIFICADO_SEVERIDAD } from '../formato';
+
+const ITEMS_SUS = [
+  'Creo que me gustaría usar este sistema con frecuencia.',
+  'Encontré el sistema innecesariamente complejo.',
+  'Pensé que el sistema era fácil de usar.',
+  'Creo que necesitaría apoyo técnico para poder usar este sistema.',
+  'Encontré que las diversas funciones del sistema estaban bien integradas.',
+  'Pensé que había demasiada inconsistencia en el sistema.',
+  'Imagino que la mayoría de las personas aprenderían a usar este sistema muy rápido.',
+  'Encontré el sistema muy incómodo de usar.',
+  'Me sentí muy seguro usando el sistema.',
+  'Necesité aprender muchas cosas antes de poder empezar a usar este sistema.',
+];
+
+function calcularSusLocal(respuestas: (number | null)[]): number | null {
+  if (respuestas.some((r) => r === null)) return null;
+  let suma = 0;
+  for (let i = 0; i < 10; i++) {
+    const r = respuestas[i] as number;
+    suma += i % 2 === 0 ? r - 1 : 5 - r;
+  }
+  return Number((suma * 2.5).toFixed(1));
+}
 
 // Los campos numéricos se guardan como texto mientras se editan, para que
 // empiecen vacíos en lugar de en 0 (hallazgo H5-2).
@@ -55,9 +85,21 @@ const idTarea = (t: TareaEdicion, campo: string) => `tarea-${t.clave}-${campo}`;
 const idObs = (o: ObservacionEdicion, campo: string) => `obs-${o.clave}-${campo}`;
 
 export default function Formulario() {
+  const { id: editandoId } = useParams();
+  const navigate = useNavigate();
+  const esEdicion = Boolean(editandoId);
+
   const [nombreEvaluacion, setNombreEvaluacion] = useState('');
   const [pantallaEvaluada, setPantallaEvaluada] = useState('');
   const [evaluador, setEvaluador] = useState('');
+  const [participanteCodigo, setParticipanteCodigo] = useState('');
+  const [objetivo, setObjetivo] = useState('');
+  const [alcance, setAlcance] = useState('');
+  const [criteriosExito, setCriteriosExito] = useState('');
+  const [susRespuestas, setSusRespuestas] = useState<(number | null)[]>(() =>
+    Array(10).fill(null),
+  );
+  const [cargandoEdicion, setCargandoEdicion] = useState(esEdicion);
   const [tareas, setTareas] = useState<TareaEdicion[]>(() => [tareaVacia()]);
   const [observaciones, setObservaciones] = useState<ObservacionEdicion[]>(
     () => [observacionVacia()],
@@ -69,6 +111,52 @@ export default function Formulario() {
   const [enviando, setEnviando] = useState(false);
   const [erroresServidor, setErroresServidor] = useState<string[]>([]);
   const [registrada, setRegistrada] = useState<Prueba | null>(null);
+
+  useEffect(() => {
+    if (!editandoId) return;
+    setCargandoEdicion(true);
+    obtenerPrueba(editandoId)
+      .then((p) => {
+        setNombreEvaluacion(p.nombreEvaluacion);
+        setPantallaEvaluada(p.pantallaEvaluada);
+        setEvaluador(p.evaluador);
+        setParticipanteCodigo(p.participanteCodigo ?? '');
+        setObjetivo(p.objetivo ?? '');
+        setAlcance(p.alcance ?? '');
+        setCriteriosExito(p.criteriosExito ?? '');
+        setSusRespuestas(
+          p.susRespuestas && p.susRespuestas.length === 10
+            ? p.susRespuestas
+            : Array(10).fill(null),
+        );
+        setTareas(
+          p.tareas.map((t) => ({
+            clave: siguienteClave++,
+            descripcion: t.descripcion,
+            tiempo: String(t.tiempoSegundos),
+            errores: String(t.errores),
+            resultado: t.exito ? 'exito' : 'fracaso',
+          })),
+        );
+        setObservaciones(
+          p.observaciones.length > 0
+            ? p.observaciones.map((o) => ({
+                clave: siguienteClave++,
+                texto: o.texto,
+                severidad: o.severidad,
+              }))
+            : [observacionVacia()],
+        );
+      })
+      .catch((err) => {
+        setErroresServidor(
+          err instanceof ErrorApi
+            ? err.mensajes
+            : ['No se pudo cargar la prueba para editar'],
+        );
+      })
+      .finally(() => setCargandoEdicion(false));
+  }, [editandoId]);
 
   const resumenRef = useRef<HTMLDivElement>(null);
   const exitoRef = useRef<HTMLDivElement>(null);
@@ -196,10 +284,18 @@ export default function Formulario() {
 
     setEnviando(true);
     try {
-      const prueba: Prueba = await crearPrueba({
+      const susCompleto = susRespuestas.every((r) => r !== null)
+        ? (susRespuestas as number[])
+        : null;
+      const payload = {
         nombreEvaluacion: nombreEvaluacion.trim(),
         pantallaEvaluada: pantallaEvaluada.trim(),
         evaluador: evaluador.trim(),
+        participanteCodigo: participanteCodigo.trim() || null,
+        objetivo: objetivo.trim() || null,
+        alcance: alcance.trim() || null,
+        criteriosExito: criteriosExito.trim() || null,
+        susRespuestas: susCompleto,
         tareas: tareas.map((t) => ({
           descripcion: t.descripcion.trim(),
           tiempoSegundos: Number(t.tiempo),
@@ -210,7 +306,15 @@ export default function Formulario() {
           texto: o.texto.trim(),
           severidad: o.severidad as Severidad,
         })),
-      });
+      };
+
+      if (esEdicion && editandoId) {
+        await actualizarPrueba(editandoId, payload);
+        navigate(`/pruebas/${editandoId}`);
+        return;
+      }
+
+      const prueba: Prueba = await crearPrueba(payload);
       reiniciar();
       setRegistrada(prueba);
       requestAnimationFrame(() => exitoRef.current?.focus());
@@ -218,7 +322,7 @@ export default function Formulario() {
       setErroresServidor(
         err instanceof ErrorApi
           ? err.mensajes
-          : ['No se pudo registrar la prueba. Vuelve a intentarlo.'],
+          : ['No se pudo guardar la prueba. Vuelve a intentarlo.'],
       );
       requestAnimationFrame(() => resumenRef.current?.focus());
     } finally {
@@ -230,6 +334,11 @@ export default function Formulario() {
     setNombreEvaluacion('');
     setPantallaEvaluada(pantalla);
     setEvaluador(persona);
+    setParticipanteCodigo('');
+    setObjetivo('');
+    setAlcance('');
+    setCriteriosExito('');
+    setSusRespuestas(Array(10).fill(null));
     setTareas([tareaVacia()]);
     setObservaciones([observacionVacia()]);
     setErrores([]);
@@ -289,9 +398,26 @@ export default function Formulario() {
     requestAnimationFrame(() => document.getElementById(idObs(nueva, 'texto'))?.focus());
   }
 
+  const puntajeSusActual = calcularSusLocal(susRespuestas);
+
+  if (cargandoEdicion) {
+    return (
+      <div className="page">
+        <h2>Editar prueba de usabilidad</h2>
+        <p className="subtitle" role="status">
+          Cargando datos de la prueba…
+        </p>
+      </div>
+    );
+  }
+
   return (
     <div className="page">
-      <h2>Registrar prueba de usabilidad</h2>
+      <h2>
+        {esEdicion
+          ? 'Editar prueba de usabilidad'
+          : 'Registrar prueba de usabilidad'}
+      </h2>
       <p className="subtitle">
         Registra las tareas, tiempos, resultados y observaciones de una sesión.
         Los campos con <span className="obligatorio">*</span> son obligatorios.
@@ -424,6 +550,44 @@ export default function Formulario() {
           placeholder="Nombre y apellido"
         />
         {mensaje('evaluador')}
+
+        <details className="form-details">
+          <summary>Plan de evaluación y participante codificado (opcional)</summary>
+          <div className="form-details-body">
+            <label htmlFor="participanteCodigo">Código de participante (anónimo)</label>
+            <input
+              id="participanteCodigo"
+              type="text"
+              value={participanteCodigo}
+              onChange={(e) => setParticipanteCodigo(e.target.value)}
+              placeholder="Ej: P01"
+            />
+            <label htmlFor="objetivo">Objetivo de la evaluación</label>
+            <input
+              id="objetivo"
+              type="text"
+              value={objetivo}
+              onChange={(e) => setObjetivo(e.target.value)}
+              placeholder="Ej: Validar facilidad de registro y detección de errores"
+            />
+            <label htmlFor="alcance">Alcance</label>
+            <input
+              id="alcance"
+              type="text"
+              value={alcance}
+              onChange={(e) => setAlcance(e.target.value)}
+              placeholder="Ej: Flujo de registro y dashboard en escritorio y móvil"
+            />
+            <label htmlFor="criteriosExito">Criterios de éxito</label>
+            <input
+              id="criteriosExito"
+              type="text"
+              value={criteriosExito}
+              onChange={(e) => setCriteriosExito(e.target.value)}
+              placeholder="Ej: ≥ 85% de tareas completadas y SUS ≥ 75"
+            />
+          </div>
+        </details>
 
         <h3 className="form-section-title">2. Tareas evaluadas</h3>
         <p className="help-text" style={{ marginTop: 0 }}>
@@ -607,18 +771,78 @@ export default function Formulario() {
           + Agregar observación
         </button>
 
+        <details className="form-details" style={{ marginTop: 20 }}>
+          <summary>
+            4. Cuestionario SUS (opcional)
+            {puntajeSusActual !== null ? ` — Puntaje: ${puntajeSusActual} / 100` : ''}
+          </summary>
+          <div className="form-details-body">
+            <p className="help-text" style={{ marginTop: 0 }}>
+              Escala 1 (Totalmente en desacuerdo) a 5 (Totalmente de acuerdo).
+              El puntaje SUS (0–100) se calcula automáticamente al completar los 10 ítems.
+            </p>
+            {ITEMS_SUS.map((pregunta, idx) => (
+              <fieldset key={idx} className="sus-item">
+                <legend>
+                  {idx + 1}. {pregunta}
+                </legend>
+                <div className="sus-escala">
+                  {[1, 2, 3, 4, 5].map((val) => (
+                    <label key={val} className="sus-opcion">
+                      <input
+                        type="radio"
+                        name={`sus-${idx}`}
+                        checked={susRespuestas[idx] === val}
+                        onChange={() => {
+                          const copia = [...susRespuestas];
+                          copia[idx] = val;
+                          setSusRespuestas(copia);
+                        }}
+                      />
+                      {val}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            ))}
+            {susRespuestas.some((r) => r !== null) && (
+              <button
+                type="button"
+                className="secondary-btn"
+                onClick={() => setSusRespuestas(Array(10).fill(null))}
+              >
+                Limpiar respuestas SUS
+              </button>
+            )}
+          </div>
+        </details>
+
         <div className="button-row">
           <button type="submit" className="submit-btn" disabled={enviando}>
-            {enviando ? 'Guardando…' : 'Registrar prueba'}
+            {enviando
+              ? 'Guardando…'
+              : esEdicion
+                ? 'Guardar cambios'
+                : 'Registrar prueba'}
           </button>
-          <button
-            type="button"
-            className="secondary-btn"
-            onClick={limpiar}
-            disabled={enviando}
-          >
-            Limpiar
-          </button>
+          {esEdicion && editandoId ? (
+            <Link
+              to={`/pruebas/${editandoId}`}
+              className="secondary-btn"
+              style={{ textDecoration: 'none' }}
+            >
+              Cancelar
+            </Link>
+          ) : (
+            <button
+              type="button"
+              className="secondary-btn"
+              onClick={limpiar}
+              disabled={enviando}
+            >
+              Limpiar
+            </button>
+          )}
         </div>
       </form>
     </div>

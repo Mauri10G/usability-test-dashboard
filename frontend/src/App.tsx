@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import Dashboard from './pages/Dashboard';
+import Comparacion from './pages/Comparacion';
 import Formulario from './pages/Formulario';
 import PruebaDetalle from './pages/PruebaDetalle';
 import AnalisisIA from './pages/AnalisisIA';
@@ -14,6 +15,7 @@ const claseEnlace = ({ isActive }: { isActive: boolean }) =>
 
 const TITULOS: Record<string, string> = {
   '/': 'Dashboard de resultados',
+  '/comparacion': 'Comparación antes y después',
   '/registrar': 'Registrar prueba',
   '/analisis-ia': 'Análisis con IA',
   '/evaluacion-captura': 'Evaluación heurística de una captura',
@@ -43,6 +45,9 @@ export default function App() {
           <NavLink to="/" end className={claseEnlace}>
             Dashboard
           </NavLink>
+          <NavLink to="/comparacion" className={claseEnlace}>
+            Comparación
+          </NavLink>
           <NavLink to="/registrar" className={claseEnlace}>
             Registrar prueba
           </NavLink>
@@ -67,8 +72,10 @@ export default function App() {
       <main id="contenido" tabIndex={-1}>
         <Routes>
           <Route path="/" element={<Dashboard />} />
+          <Route path="/comparacion" element={<Comparacion />} />
           <Route path="/registrar" element={<Formulario />} />
           <Route path="/pruebas/:id" element={<PruebaDetalle />} />
+          <Route path="/pruebas/:id/editar" element={<Formulario />} />
           <Route path="/analisis-ia" element={<AnalisisIA />} />
           <Route path="/evaluacion-captura" element={<EvaluacionCaptura />} />
           <Route path="/backlog" element={<Backlog />} />

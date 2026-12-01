@@ -1,8 +1,24 @@
-# Usability Test Dashboard 2.0 — Sprint 3
+# Usability Test Dashboard 2.0
 
-Modulos incluidos en este codigo: **1. Evaluaciones de usabilidad**,
-**2. Dashboard de resultados**, **3. IA para analisis UX** y **5. SCRUM**.
-El modulo 4 (rediseño y evidencia de mejora, HU-03) sigue pendiente.
+Aplicación web para registrar pruebas de usabilidad, visualizar métricas filtrables, comparar versiones (antes/después), analizar hallazgos con inteligencia artificial y gestionar la mejora continua con SCRUM.
+
+Modulos incluidos:
+1. **Evaluaciones de usabilidad (`evaluaciones`)**: registro y edición (`PATCH /evaluaciones/:id`), plan de evaluación, participante codificado, tareas, observaciones y cuestionario SUS (0–100). (HU-01, HU-09, HU-13)
+2. **Dashboard de resultados (`dashboard`)**: métricas filtrables por pantalla, evaluador y fechas, SUS promedio, severidad y problemas frecuentes. (HU-02, HU-14)
+3. **IA para análisis UX y Sprint Backlog (`ia`)**: resumen y clasificación por categoría UX con Gemini (y respaldo por reglas), revisión humana editable, exportación a `.md` y `.pdf`, evaluación heurística de capturas y prototipos boceto. (HU-04, HU-05)
+4. **Comparación antes y después (`comparacion`)**: contraste lado a lado de métricas de éxito, tiempo, errores, severidad y puntaje SUS. (HU-03)
+5. **SCRUM (`scrum`)**: Product Backlog priorizado por Cociente de Decisión con exportación `.md`/`.pdf`, tablero Kanban y retrospectivas. (HU-06, HU-07, HU-08)
+
+## Estructura del repositorio
+
+- `backend/` — API NestJS + TypeORM + SQLite (`sql.js`)
+- `frontend/` — App React + TypeScript + Vite (`jspdf`)
+- `tests/` — Pruebas unitarias y E2E (`node --test`)
+- `docs/` — Diagnóstico heurístico, arquitectura, diseño UX/IHC, wireframes y capturas (`diagnostico/`, `sprint-3/`, `sprint-4/`)
+- `evaluation/` — Protocolo de evaluación de usabilidad, SUS y resultados comparativos
+- `ai/` — Documentación de integración IA y ejemplo de Sprint Backlog exportado
+- `scrum/` — Resumen de sprints, roles y retrospectivas
+- `evidence/` — Matriz de trazabilidad e informe final del proyecto
 
 ## Que trae
 

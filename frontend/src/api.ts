@@ -19,6 +19,12 @@ export interface Prueba {
   nombreEvaluacion: string;
   pantallaEvaluada: string;
   evaluador: string;
+  participanteCodigo?: string | null;
+  objetivo?: string | null;
+  alcance?: string | null;
+  criteriosExito?: string | null;
+  susRespuestas?: number[] | null;
+  susPuntaje?: number | null;
   fecha: string;
   tareas: (TareaForm & { id: string })[];
   observaciones: (ObservacionForm & { id: string })[];
@@ -35,6 +41,11 @@ export interface CreatePruebaPayload {
   nombreEvaluacion: string;
   pantallaEvaluada: string;
   evaluador: string;
+  participanteCodigo?: string | null;
+  objetivo?: string | null;
+  alcance?: string | null;
+  criteriosExito?: string | null;
+  susRespuestas?: number[] | null;
   tareas: TareaForm[];
   observaciones: ObservacionForm[];
 }
@@ -46,8 +57,11 @@ export interface Metrics {
   totalTareas: number;
   tasaExito: number;
   tiempoPromedioSegundos: number;
+  erroresTotales?: number;
   totalObservaciones: number;
   porSeveridad: { baja: number; media: number; alta: number };
+  susPromedio: number | null;
+  susEvaluaciones: number;
   tareasConMasErrores: {
     descripcion: string;
     errores: number;
@@ -58,10 +72,51 @@ export interface Metrics {
     nombreEvaluacion: string;
     pantallaEvaluada: string;
     evaluador: string;
+    participanteCodigo?: string | null;
+    susPuntaje?: number | null;
     fecha: string;
     totalTareas: number;
     totalObservaciones: number;
   }[];
+}
+
+export interface ResumenGrupoComparacion {
+  totalPruebas: number;
+  totalTareas: number;
+  tasaExito: number;
+  tiempoPromedioSegundos: number;
+  erroresTotales: number;
+  totalObservaciones: number;
+  porSeveridad: { baja: number; media: number; alta: number };
+  susPromedio: number | null;
+  susEvaluaciones: number;
+}
+
+export interface PruebaResumenComparacion {
+  id: string;
+  nombreEvaluacion: string;
+  pantallaEvaluada: string;
+  evaluador: string;
+  participanteCodigo?: string | null;
+  susPuntaje?: number | null;
+  fecha: string;
+}
+
+export interface ComparacionResultado {
+  generadoEn: string;
+  pantalla: string;
+  pantallas: string[];
+  pruebasDisponibles: PruebaResumenComparacion[];
+  antesIds: string[];
+  despuesIds: string[];
+  antes: ResumenGrupoComparacion;
+  despues: ResumenGrupoComparacion;
+  deltas: {
+    tasaExito: number;
+    tiempoPromedioSegundos: number;
+    erroresTotales: number;
+    susPromedio: number | null;
+  };
 }
 
 // Error de la API con la lista de mensajes por separado, para poder
@@ -104,6 +159,13 @@ export async function crearPrueba(payload: CreatePruebaPayload) {
   return enviarJson('/evaluaciones', 'POST', payload);
 }
 
+export async function actualizarPrueba(
+  id: string,
+  payload: CreatePruebaPayload,
+): Promise<Prueba> {
+  return enviarJson(`/evaluaciones/${encodeURIComponent(id)}`, 'PATCH', payload);
+}
+
 export async function obtenerPrueba(id: string): Promise<Prueba> {
   return manejarRespuesta(
     await pedir(`/evaluaciones/${encodeURIComponent(id)}`),
@@ -124,6 +186,22 @@ export async function obtenerMetricas(
   const query = params.toString();
   return manejarRespuesta(
     await pedir(`/dashboard/metrics${query ? `?${query}` : ''}`),
+  );
+}
+
+export async function obtenerComparacion(params?: {
+  pantalla?: string;
+  antesIds?: string[];
+  despuesIds?: string[];
+}): Promise<ComparacionResultado> {
+  const qs = new URLSearchParams();
+  if (params?.pantalla) qs.set('pantalla', params.pantalla);
+  if (params?.antesIds?.length) qs.set('antesIds', params.antesIds.join(','));
+  if (params?.despuesIds?.length)
+    qs.set('despuesIds', params.despuesIds.join(','));
+  const query = qs.toString();
+  return manejarRespuesta(
+    await pedir(`/dashboard/comparar${query ? `?${query}` : ''}`),
   );
 }
 

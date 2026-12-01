@@ -211,6 +211,15 @@ export default function Dashboard() {
               <div className="value">{metrics.totalObservaciones}</div>
               <div className="label">Observaciones registradas</div>
             </div>
+            <div className="metric-tile">
+              <div className="value">
+                {metrics.susPromedio !== null ? `${metrics.susPromedio}` : '–'}
+              </div>
+              <div className="label">
+                SUS promedio (0–100)
+                {metrics.susEvaluaciones > 0 ? ` · ${metrics.susEvaluaciones} pruebas` : ''}
+              </div>
+            </div>
           </div>
 
           <div className="dash-grid">
@@ -351,9 +360,9 @@ export default function Dashboard() {
                             className="ver-link"
                             to={`/pruebas/${p.id}`}
                             onClick={(e) => e.stopPropagation()}
-                            aria-label={`Ver la prueba ${p.nombreEvaluacion}`}
+                            aria-label={`Ver detalle de la prueba ${p.nombreEvaluacion}`}
                           >
-                            Ver ›
+                            Ver detalle ›
                           </Link>
                         </td>
                       </tr>

@@ -95,14 +95,19 @@ export default function PruebaDetalle() {
           <h2>{prueba.nombreEvaluacion}</h2>
           <p className="subtitle">Registrada {momento(prueba.fecha)}</p>
         </div>
-        <button
-          type="button"
-          className="danger-btn"
-          onClick={eliminar}
-          disabled={eliminando}
-        >
-          {eliminando ? 'Eliminando…' : 'Eliminar prueba'}
-        </button>
+        <div className="page-header-actions">
+          <Link to={`/pruebas/${prueba.id}/editar`} className="secondary-btn" style={{ textDecoration: 'none' }}>
+            Editar prueba
+          </Link>
+          <button
+            type="button"
+            className="danger-btn"
+            onClick={eliminar}
+            disabled={eliminando}
+          >
+            {eliminando ? 'Eliminando…' : 'Eliminar prueba'}
+          </button>
+        </div>
       </div>
 
       {error && (
@@ -131,7 +136,41 @@ export default function PruebaDetalle() {
               {exitosas} de {prueba.tareas.length}
             </dd>
           </div>
+          {prueba.participanteCodigo && (
+            <div>
+              <dt>Participante</dt>
+              <dd>{prueba.participanteCodigo}</dd>
+            </div>
+          )}
+          {prueba.susPuntaje !== null && prueba.susPuntaje !== undefined && (
+            <div>
+              <dt>Satisfacción (SUS)</dt>
+              <dd>{prueba.susPuntaje} / 100</dd>
+            </div>
+          )}
         </dl>
+        {(prueba.objetivo || prueba.alcance || prueba.criteriosExito) && (
+          <dl className="detalle-datos" style={{ marginTop: 14, paddingTop: 14, borderTop: '1px solid #e5e7eb' }}>
+            {prueba.objetivo && (
+              <div>
+                <dt>Objetivo</dt>
+                <dd>{prueba.objetivo}</dd>
+              </div>
+            )}
+            {prueba.alcance && (
+              <div>
+                <dt>Alcance</dt>
+                <dd>{prueba.alcance}</dd>
+              </div>
+            )}
+            {prueba.criteriosExito && (
+              <div>
+                <dt>Criterios de éxito</dt>
+                <dd>{prueba.criteriosExito}</dd>
+              </div>
+            )}
+          </dl>
+        )}
       </section>
 
       <section className="card" aria-labelledby="t-tareas">

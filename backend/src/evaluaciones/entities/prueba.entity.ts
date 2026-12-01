@@ -30,6 +30,12 @@ export interface Prueba {
   nombreEvaluacion: string;
   pantallaEvaluada: string;
   evaluador: string;
+  participanteCodigo?: string | null;
+  objetivo?: string | null;
+  alcance?: string | null;
+  criteriosExito?: string | null;
+  susRespuestas?: number[] | null;
+  susPuntaje?: number | null;
   fecha: string;
   tareas: Tarea[];
   observaciones: Observacion[];
@@ -50,6 +56,24 @@ export class PruebaEntity {
 
   @Column('varchar')
   evaluador: string;
+
+  @Column('varchar', { nullable: true })
+  participanteCodigo: string | null;
+
+  @Column('varchar', { nullable: true })
+  objetivo: string | null;
+
+  @Column('varchar', { nullable: true })
+  alcance: string | null;
+
+  @Column('varchar', { nullable: true })
+  criteriosExito: string | null;
+
+  @Column('varchar', { nullable: true })
+  susRespuestasJson: string | null;
+
+  @Column('real', { nullable: true })
+  susPuntaje: number | null;
 
   // Fecha en formato ISO, igual que antes.
   @Column('varchar')

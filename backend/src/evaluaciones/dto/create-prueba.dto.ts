@@ -1,15 +1,18 @@
 import {
+  ArrayMaxSize,
+  ArrayMinSize,
   IsArray,
   IsBoolean,
   IsIn,
   IsInt,
   IsNotEmpty,
   IsNumber,
+  IsOptional,
   IsPositive,
   IsString,
+  Max,
   Min,
   ValidateNested,
-  ArrayMinSize,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 
@@ -56,6 +59,31 @@ export class CreatePruebaDto {
   @IsString({ message: 'El evaluador debe ser un texto' })
   @IsNotEmpty({ message: 'El evaluador es obligatorio' })
   evaluador: string;
+
+  @IsOptional()
+  @IsString({ message: 'El código del participante debe ser un texto' })
+  participanteCodigo?: string | null;
+
+  @IsOptional()
+  @IsString({ message: 'El objetivo debe ser un texto' })
+  objetivo?: string | null;
+
+  @IsOptional()
+  @IsString({ message: 'El alcance debe ser un texto' })
+  alcance?: string | null;
+
+  @IsOptional()
+  @IsString({ message: 'Los criterios de éxito deben ser un texto' })
+  criteriosExito?: string | null;
+
+  @IsOptional()
+  @IsArray({ message: 'Las respuestas SUS deben enviarse como una lista de 10 valores' })
+  @ArrayMinSize(10, { message: 'El cuestionario SUS requiere exactamente 10 respuestas' })
+  @ArrayMaxSize(10, { message: 'El cuestionario SUS requiere exactamente 10 respuestas' })
+  @IsInt({ each: true, message: 'Cada respuesta SUS debe ser un número entero entre 1 y 5' })
+  @Min(1, { each: true, message: 'Cada respuesta SUS debe ser mínimo 1' })
+  @Max(5, { each: true, message: 'Cada respuesta SUS debe ser máximo 5' })
+  susRespuestas?: number[] | null;
 
   @IsArray({ message: 'Las tareas deben enviarse como una lista' })
   @ArrayMinSize(1, { message: 'Agrega al menos una tarea evaluada' })
