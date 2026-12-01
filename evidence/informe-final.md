@@ -4,15 +4,19 @@
 
 - **Universidad:** Universidad Técnica de Ambato (UTA)
 - **Facultad:** Facultad de Ingeniería en Sistemas, Electrónica e Industrial (FISEI)
-- **Carrera:** Ingeniería de Software
-- **Asignatura:** Interacción Humano–Computador (Quinto Semestre)
-- **Período académico:** 2026
-- **Título del proyecto:** **Usability Test Dashboard 2.0**: Rediseño UX/UI, evaluación de usabilidad, inteligencia artificial y SCRUM
-- **Integrantes y usuarios GitHub:**
-  - Erick López Yantalema (`@ErickAloy871`) — Product Owner / Scrum Master
-  - Mauricio Guevara (`@Mauri10G`) — Desarrollador Full-Stack / IA
-  - Juan Carvajal (`@juanjose1234456787654`) — UX / QA & Evaluación Heurística
-  - Eduardo Chicaiza (`@Junior-eng-software`) — Diseño UX/UI & Prototipado
+- **Carrera:** Carrera de Software
+- **Ciclo académico:** Julio – Diciembre 2026
+- **Asignatura:** Interacción Humano Computador
+- **Docente:** Ing. José Rubén Caiza Caizabuano, Mg.
+- **Unidad de Organización Curricular:** Unidad Profesional
+- **Nivel y Paralelo:** Quinto - B
+- **Modalidad:** Grupal
+- **Tema:** **Usability Test Dashboard 2.0**: Rediseño UX/UI, evaluación de usabilidad, inteligencia artificial y SCRUM
+- **Alumnos participantes:**
+  - Carvajal Jaya Juan José (`@juanjose1234456787654`) — UX / QA & Evaluación Heurística
+  - Chicaiza Chango Eduardo Josue (`@Junior-eng-software`) — Diseño UX/UI & Prototipado
+  - Guevara López Oscar Mauricio (`@Mauri10G`) — Desarrollador Full-Stack / IA
+  - López Yantalema Erick Alexander (`@ErickAloy871`) — Product Owner / Scrum Master
 - **Rama de entrega:** `develop`
 - **Instrucciones de ejecución:** Ver [`README.md`](../README.md)
 
