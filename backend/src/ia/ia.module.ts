@@ -7,14 +7,13 @@ import { IaService } from './ia.service';
 import { GeminiService } from './gemini.service';
 import { CapturaService } from './captura.service';
 import { MatrizService } from './matriz.service';
-import { PrototipoService } from './prototipo.service';
 import { PrototipoHtmlService } from './prototipo-html.service';
 import { EvaluacionCapturaEntity } from './entities/evaluacion-captura.entity';
 
 // Modulo 3: IA para analisis UX (HU-04, HU-05). Usa la API de Gemini cuando
 // hay GEMINI_API_KEY en backend/.env; si no, o si Gemini falla, el analisis
-// de observaciones cae a las reglas de palabras clave de reglas.ts. El
-// prototipo corregido cae a un boceto dibujado con sharp (boceto.ts).
+// de observaciones cae a las reglas de palabras clave de reglas.ts. La
+// generación de prototipos HTML requiere Gemini y no presenta una salida simulada.
 @Module({
   imports: [
     EvaluacionesModule,
@@ -27,7 +26,6 @@ import { EvaluacionCapturaEntity } from './entities/evaluacion-captura.entity';
     GeminiService,
     CapturaService,
     MatrizService,
-    PrototipoService,
     PrototipoHtmlService,
   ],
 })

@@ -57,4 +57,4 @@ $$\text{SUS} = 2.5 \times \left( \sum_{i \in \{1,3,5,7,9\}} (r_i - 1) + \sum_{i 
 ## 4. Limitaciones informadas
 
 - El tamaño de muestra (`n = 3` por fase, `6` sesiones totales) es exploratorio y propio de una validación académica iterativa.
-- La evaluación de capturas con modelos de generación de imagen de Gemini depende de cuota con facturación; en entorno gratuito el sistema utiliza el generador determinista de bocetos (`backend/src/ia/boceto/`).
+- La evaluación heurística y la generación del prototipo HTML requieren Gemini y su cuota disponible. Las capturas deben anonimizarse antes de enviarlas; la interfaz solicita confirmación y el prompt pide sustituir datos personales visibles por ejemplos ficticios. El resultado debe revisarse manualmente.

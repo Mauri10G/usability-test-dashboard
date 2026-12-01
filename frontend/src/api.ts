@@ -427,8 +427,6 @@ export interface HallazgoCaptura {
   problema: string;
   ubicacion: string;
   recomendacion: string;
-  // Recuadro [ymin, xmin, ymax, xmax] de 0 a 1000; lo usa el boceto.
-  zona?: [number, number, number, number];
 }
 
 export interface EvaluacionCaptura {
@@ -468,48 +466,10 @@ export async function descargarMatrizWord(idEvaluacion: string): Promise<Blob> {
   return res.blob();
 }
 
-export interface PrototipoCorregido {
-  modo: 'gemini' | 'boceto';
-  etiqueta: 'Generado por IA' | 'Boceto automático';
-  modelo?: string;
-  respaldo?: string;
-  // De donde salio la estructura que redibuja el boceto.
-  estructura?: { origen: 'gemini' | 'captura'; modelo?: string; motivo?: string };
-  segundos: number;
-  mime: string;
-  imagen: string; // base64
-  ancho: number;
-  alto: number;
-  correcciones: {
-    n: number;
-    heuristica: CodigoHeuristica;
-    severidad: number;
-    titulo: string;
-    recomendacion: string;
-    // recuadro: donde lo marcó Gemini; deducida: por la descripción del
-    // lugar; general: toda la pantalla.
-    ubicacion: 'recuadro' | 'deducida' | 'general';
-    aplicado?: string;
-  }[];
-}
-
 export interface PrototipoHtml {
   html: string;
   modelo: string;
   segundos: number;
-}
-
-// Version corregida de la captura: Gemini (imagen) o boceto automatico.
-export async function generarPrototipo(
-  imagen: File,
-  hallazgos: HallazgoCaptura[],
-): Promise<PrototipoCorregido> {
-  const datos = new FormData();
-  datos.append('imagen', imagen);
-  datos.append('hallazgos', JSON.stringify(hallazgos));
-  return manejarRespuesta(
-    await pedir('/ia/generar-prototipo', { method: 'POST', body: datos }),
-  );
 }
 
 export async function generarPrototipoHtml(

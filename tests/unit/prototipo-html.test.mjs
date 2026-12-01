@@ -57,6 +57,13 @@ test('genera HTML con la imagen y las recomendaciones, sin llamar a Gemini real'
       ubicacion: 'Encabezado',
       recomendacion: 'Aumentar el contraste.',
     },
+    {
+      heuristica: 'H5',
+      titulo: 'Acciones destructivas cercanas',
+      problema: 'Eliminar está junto a editar.',
+      ubicacion: 'Tabla de registros',
+      recomendacion: 'Separar las acciones y pedir confirmación antes de eliminar.',
+    },
   ];
 
   const resultado = await service.generar(
@@ -74,5 +81,9 @@ test('genera HTML con la imagen y las recomendaciones, sin llamar a Gemini real'
   assert.match(resultado.html, /Content-Security-Policy/);
   assert.equal(opcionesRecibidas.partes[0].inline_data.mime_type, 'image/png');
   assert.match(opcionesRecibidas.partes[1].text, /Aumentar el contraste/);
+  assert.match(opcionesRecibidas.partes[1].text, /Separar las acciones y pedir confirmación/);
+  assert.match(opcionesRecibidas.instrucciones, /no copies nombres, identificaciones/i);
+  assert.match(opcionesRecibidas.instrucciones, /TODOS los hallazgos/i);
+  assert.match(opcionesRecibidas.instrucciones, /paso visual de confirmación/i);
   assert.equal(opcionesRecibidas.maxOutputTokens, 16_000);
 });

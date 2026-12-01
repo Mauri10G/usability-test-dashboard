@@ -40,20 +40,6 @@ export interface HallazgoCaptura {
   problema: string;
   ubicacion: string;
   recomendacion: string;
-  // Recuadro [ymin, xmin, ymax, xmax] de 0 a 1000 que marca Gemini; no se
-  // muestra en el reporte, lo usa el boceto del prototipo corregido.
-  zona?: Zona;
-}
-
-export type Zona = [number, number, number, number];
-
-// Acepta solo recuadros con sentido; si no, el hallazgo queda sin zona.
-export function zonaValida(z: unknown): Zona | undefined {
-  if (!Array.isArray(z) || z.length !== 4) return undefined;
-  const n = z.map((v) => Math.round(Number(v)));
-  if (n.some((v) => !Number.isFinite(v) || v < 0 || v > 1000)) return undefined;
-  if (n[2] - n[0] < 5 || n[3] - n[1] < 5) return undefined;
-  return n as Zona;
 }
 
 export interface EvaluacionCaptura {
@@ -180,7 +166,6 @@ export class CapturaService {
         problema: h.problema?.trim() ?? '',
         ubicacion: h.ubicacion?.trim() ?? '',
         recomendacion: h.recomendacion?.trim() ?? '',
-        zona: zonaValida(h.zona),
       }));
 
     const grupos = HEURISTICAS.map((h) => {

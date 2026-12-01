@@ -31,15 +31,16 @@ La aplicación tiene dos usos relacionados:
    al backend. Gemini intenta clasificarlas y redactar patrones; si no está
    configurado o falla, se usa el clasificador determinista por palabras clave.
    Revisa el modo y la respuesta: la IA propone, no valida por sí sola.
-6. **Evaluar una captura.** En `/evaluacion-captura`, sube una captura sin datos
-   personales. El backend la envía a Gemini para revisar las heurísticas de
-   Nielsen y devuelve problemas, severidad y recomendaciones. La matriz puede
-   descargarse como Word. La imagen se envía al proveedor de IA: no subas una
-   pantalla con información privada.
-7. **Revisar las mejoras sugeridas.** La página compara la captura original con
-   el prototipo visual. El prototipo HTML se puede previsualizar y descargar;
-   es una reconstrucción visual estática, no una copia funcional del sistema
-   evaluado ni una implementación conectada a sus datos.
+6. **Evaluar una captura.** En `/evaluacion-captura`, sube una captura
+   anonimizada. El backend la envía a Gemini para revisar las heurísticas de
+   Nielsen y devuelve problemas, severidad y recomendaciones. La aplicación
+   exige confirmar que la imagen no contiene datos personales o confidenciales.
+7. **Generar las mejoras.** Antes de la matriz, pulsa **Generar HTML con estos
+   hallazgos**. Gemini recibe la misma captura y todas las recomendaciones para
+   generar una página completa, adaptable, previsualizable y descargable. La
+   matriz se puede descargar como Word. El HTML es una reconstrucción visual
+   estática, no una copia funcional del sistema evaluado ni una implementación
+   conectada a sus datos.
 8. **Decidir qué implementar.** En `/analisis-ia`, revisa, edita, acepta o
    descarta las historias sugeridas. Las historias aceptadas pueden agregarse
    al Product Backlog. No presentes sugerencias automáticas como decisiones del
@@ -112,8 +113,8 @@ de 1 a 5 y comprueba el cálculo del puntaje.
 > evaluaciones con tareas, participantes codificados, tiempos, errores y
 > satisfacción. El dashboard consolida esos datos. La IA ayuda a clasificar
 > observaciones y proponer mejoras; el equipo revisa esas propuestas. Para
-> capturas, el sistema devuelve hallazgos heurísticos y permite generar una
-> matriz y un prototipo HTML visual. Después implementamos las mejoras,
+> capturas, el sistema devuelve hallazgos heurísticos y genera un prototipo
+> HTML con esas mejoras antes de descargar la matriz. Después implementamos las mejoras,
 > volvemos a evaluar bajo condiciones comparables y contrastamos los
 > resultados. La IA es apoyo, no reemplaza la evaluación con personas.”
 

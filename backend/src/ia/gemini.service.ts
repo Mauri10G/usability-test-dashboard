@@ -28,14 +28,6 @@ const MODELOS_CAPTURA_POR_DEFECTO = [
   'gemini-flash-lite-latest',
 ];
 
-// Modelos con salida de imagen ("Nano Banana") para el prototipo corregido.
-// Con una clave del plan gratuito responden HTTP 429 (sin cuota); entonces
-// el prototipo cae al boceto automatico. Se cambia con GEMINI_MODELOS_IMAGEN.
-const MODELOS_IMAGEN_POR_DEFECTO = [
-  'gemini-3.1-flash-image',
-  'gemini-2.5-flash-image',
-];
-
 function listaDeEntorno(variable: string, porDefecto: string[]): string[] {
   const lista = process.env[variable]
     ?.split(',')
@@ -58,11 +50,6 @@ export interface OpcionesGemini {
   intentoMs: number;
   modelos?: string[];
   maxOutputTokens?: number;
-}
-
-export interface ImagenGemini {
-  mime: string;
-  base64: string;
 }
 
 export interface RespuestaGemini<T> {
@@ -103,49 +90,12 @@ export class GeminiService {
     return listaDeEntorno('GEMINI_MODELOS_CAPTURA', MODELOS_CAPTURA_POR_DEFECTO);
   }
 
-  get modelosImagen(): string[] {
-    return listaDeEntorno('GEMINI_MODELOS_IMAGEN', MODELOS_IMAGEN_POR_DEFECTO);
-  }
-
   async generarJson<T>(opciones: OpcionesGemini): Promise<RespuestaGemini<T>> {
     return this.probarModelos(
       opciones.modelos ?? this.modelos,
       opciones.presupuestoMs,
       opciones.intentoMs,
       (modelo, clave, timeoutMs) => this.llamar<T>(modelo, clave, opciones, timeoutMs),
-    );
-  }
-
-  // Pide una imagen (por ejemplo una version corregida de una captura).
-  async generarImagen(
-    opciones: Omit<OpcionesGemini, 'esquema' | 'instrucciones'>,
-  ): Promise<RespuestaGemini<ImagenGemini>> {
-    return this.probarModelos(
-      opciones.modelos ?? this.modelosImagen,
-      opciones.presupuestoMs,
-      opciones.intentoMs,
-      async (modelo, clave, timeoutMs) => {
-        const cuerpo = await this.postear(
-          modelo,
-          clave,
-          {
-            contents: [{ role: 'user', parts: opciones.partes }],
-            generationConfig: { responseModalities: ['IMAGE', 'TEXT'] },
-          },
-          timeoutMs,
-        );
-        const candidato = cuerpo?.candidates?.[0];
-        const parte = (candidato?.content?.parts ?? []).find(
-          (p: any) => !p.thought && (p.inlineData ?? p.inline_data)?.data,
-        );
-        const datos = parte && (parte.inlineData ?? parte.inline_data);
-        if (!datos) {
-          throw new Error(
-            `no devolvió una imagen (${candidato?.finishReason ?? cuerpo?.promptFeedback?.blockReason ?? 'sin candidatos'})`,
-          );
-        }
-        return { mime: datos.mimeType ?? datos.mime_type ?? 'image/png', base64: datos.data };
-      },
     );
   }
 

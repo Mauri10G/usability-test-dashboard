@@ -5,7 +5,7 @@ Aplicación web para registrar pruebas de usabilidad, visualizar métricas filtr
 Modulos incluidos:
 1. **Evaluaciones de usabilidad (`evaluaciones`)**: registro y edición (`PATCH /evaluaciones/:id`), plan de evaluación, participante codificado, tareas, observaciones y cuestionario SUS (0–100). (HU-01, HU-09, HU-13)
 2. **Dashboard de resultados (`dashboard`)**: métricas filtrables por pantalla, evaluador y fechas, SUS promedio, severidad y problemas frecuentes. (HU-02, HU-14)
-3. **IA para análisis UX y Sprint Backlog (`ia`)**: clasificación de observaciones con Gemini (y respaldo por reglas), métricas de tareas/SUS como contexto, revisión humana editable, exportación a `.md` y `.pdf`, evaluación heurística de capturas y prototipos visuales/HTML. (HU-04, HU-05)
+3. **IA para análisis UX y Sprint Backlog (`ia`)**: clasificación de observaciones con Gemini (y respaldo por reglas), métricas de tareas/SUS como contexto, revisión humana editable, exportación a `.md` y `.pdf`, evaluación heurística de capturas y generación de prototipos HTML basados en sus hallazgos. (HU-04, HU-05)
 4. **Comparación antes y después (`comparacion`)**: contraste lado a lado de métricas de éxito, tiempo, errores, severidad y puntaje SUS. (HU-03)
 5. **SCRUM (`scrum`)**: Product Backlog priorizado por Cociente de Decisión con exportación `.md`/`.pdf`, tablero Kanban y retrospectivas. (HU-06, HU-07, HU-08)
 
@@ -52,7 +52,7 @@ Modulos incluidos:
   - `/pruebas/:id/editar` Edición de una prueba registrada.
   - `/analisis-ia` Analisis UX con IA, consume `POST /ia/analizar`. Permite
     agregar al backlog las historias sugeridas.
-  - `/evaluacion-captura` Evalúa capturas, muestra hallazgos, matriz y prototipos visuales/HTML.
+  - `/evaluacion-captura` Evalúa capturas, genera un prototipo HTML con los hallazgos y permite descargar la matriz en Word.
   - `/comparacion` Compara resultados iniciales y finales, incluidos SUS.
   - `/backlog` Product Backlog priorizado por Cociente de Decision.
   - `/tablero` Tablero Kanban: Por hacer, En progreso, Hecho.
@@ -160,8 +160,7 @@ VITE_API_URL=http://localhost:3000
 | POST | `/ia/analizar` | Analisis UX de las observaciones, con Gemini o con reglas de respaldo. Cuerpo opcional: `{ "pantallaEvaluada": "Formulario" }` o `{ "pruebaIds": ["..."] }` |
 | POST | `/ia/evaluar-captura` | Evaluacion heuristica (10 heuristicas de Nielsen) de una captura con Gemini. `multipart/form-data` con la imagen en el campo `imagen` (PNG, JPG o WebP, hasta 8 MB). Devuelve un `id` y guarda el reporte (no la imagen) en la tabla `evaluaciones_captura` |
 | GET | `/ia/matriz/:id` | Matriz de esa evaluacion en Word (`.docx`, A4 horizontal): resumen por severidad y una fila por hallazgo con Heuristica, Severidad, Problema, Donde y Recomendacion |
-| POST | `/ia/generar-prototipo` | Version corregida de la captura. `multipart/form-data` con `imagen` y `hallazgos` (lista JSON). Responde `modo: gemini` (imagen de un modelo de Gemini) o `modo: boceto` (wireframe dibujado en el servidor) |
-| POST | `/ia/generar-html-prototipo` | Genera un documento HTML/CSS independiente a partir de la captura y sus hallazgos. Recibe `multipart/form-data` con `imagen` y `hallazgos`; requiere Gemini y rechaza scripts y recursos externos |
+| POST | `/ia/generar-html-prototipo` | Genera un documento HTML/CSS independiente a partir de la captura y todos sus hallazgos. Recibe `multipart/form-data` con `imagen` y `hallazgos`; requiere Gemini y rechaza scripts y recursos externos |
 | GET | `/scrum/historias` | Backlog priorizado. Filtros: `?sprint=2`, `?sprint=backlog`, `?estado=en_progreso` |
 | GET | `/scrum/historias/:id` | Una historia |
 | POST | `/scrum/historias` | Crea una historia |
@@ -249,58 +248,27 @@ hallazgos antes de usarlos**: en las pruebas Gemini tambien reporto
 problemas que no existen (por ejemplo, que fechas de 2026 "estan en el
 futuro").
 
-### Matriz y prototipo corregido
+### Prototipo HTML desde los hallazgos
 
-Debajo del reporte, el boton **Generar matriz y prototipo** muestra la
-matriz de evaluacion en pantalla (la descarga en Word sale de
-`GET /ia/matriz/:id`, generada con la libreria `docx`) y pide
-`POST /ia/generar-prototipo`:
+Después del reporte de Gemini, **Generar HTML con estos hallazgos** envía la
+misma captura y todos los hallazgos del reporte a
+`POST /ia/generar-html-prototipo`. El HTML aparece antes de la matriz
+heurística, se puede previsualizar y descargar. Gemini debe convertir cada
+recomendación en una mejora visible y producir una página completa y adaptable;
+la maqueta es independiente y sus controles no guardan datos ni se conectan
+con la aplicación. La matriz Word se descarga desde `GET /ia/matriz/:id`.
 
-1. Primero intenta con un modelo de imagen de Gemini
-   (`GEMINI_MODELOS_IMAGEN`, por defecto `gemini-3.1-flash-image` y
-   `gemini-2.5-flash-image`), con 20 s como maximo en total.
-2. Si falla, no responde a tiempo o no hay clave, dibuja un **boceto
-   automatico** (`backend/src/ia/boceto/`): la pantalla **redibujada como
-   wireframe en escala de grises con las correcciones ya aplicadas**, no un
-   filtro sobre la captura.
-   - `estructura.ts`: que hay en la pantalla y donde (menu, cada grafico con
-     su tipo, series, numeros y ejes, tablas, tarjetas, pie de pagina). Lo
-     lee un modelo de Gemini con vision (`GEMINI_MODELOS_CAPTURA`), en
-     paralelo con el intento de imagen. Si Gemini no responde, se detectan
-     los bloques de la captura por pixeles y el dibujo es mas generico.
-   - `ajustes.ts`: traduce la recomendacion de cada hallazgo a cambios del
-     dibujo y decide en que componente va (por el recuadro que marco Gemini
-     al evaluar; si no hay recuadro, por la descripcion del lugar, y se avisa
-     en el resumen). Ejemplos: graficos 3D -> barras o lineas planas 2D;
-     color saturado -> tono suave; leyendas chicas -> leyenda grande y
-     rotulos directos; precision excesiva -> numeros redondeados; demasiados
-     datos -> menos puntos y control de rango; menu desordenado -> secciones
-     con titulo; "agregar un boton de exportacion" -> boton "Exportar";
-     enlaces poco claros -> columna "Accion" con enlaces subrayados.
-   - `dibujo.ts` y `texto.ts`: dibujan cada componente con textos de 18 px
-     como minimo (16 px en encabezados de tabla angostos), sin texto cortado
-     ni recuadros superpuestos; los numeros de correccion van dentro de cada
-     componente y la lista al costado, con el mismo numero que la matriz.
+La generación de imágenes y el boceto automático fueron retirados porque
+producían resultados genéricos y dependían de una cuota distinta. El prototipo
+HTML requiere Gemini y muestra un error con opción de reintento si el servicio
+no responde; no se presenta una salida simulada como resultado de la IA.
 
-La consola muestra el modo, igual que en el analisis de texto:
-
-```
-[IA] POST /ia/generar-prototipo -> modo BOCETO (respaldo: la clave de Gemini no tiene cuota para generar imagenes ...; estructura: GEMINI gemini-3-flash-preview, 6 componentes; 13.9 s, 5 correcciones, dashboard-3d.png)
-```
-
-Con una clave del plan gratuito los modelos de imagen responden HTTP 429,
-asi que en la practica sale el boceto (10 a 35 s, segun lo que tarde Gemini
-en leer la estructura). Es un boceto para discutir las correcciones, no un
-diseno final. Ejemplo: `docs/evidencia/sprint-3/prototipo-boceto-dashboard-3d.png`.
-
-En la misma pantalla aparece **Generar prototipo HTML**. Gemini reconstruye
-la interfaz de la captura, conserva el contenido reconocible, aplica las
-recomendaciones y devuelve un documento HTML5 adaptable que se puede previsualizar
-y descargar. El archivo incluye CSS, no ejecuta JavaScript ni carga recursos
-externos; los controles son una maqueta visual y no guardan información ni se
-conectan con la aplicación. La generación falla con un mensaje visible si
-Gemini no está configurado o no responde; no se presenta una imagen como si
-fuera HTML funcional.
+**Privacidad:** la captura se envía a Google Gemini para la evaluación y se
+vuelve a enviar para generar el prototipo. Antes de continuar, oculta nombres,
+identificaciones, teléfonos, correos, direcciones y cualquier otro dato
+personal o confidencial. El prompt instruye a Gemini a sustituir esos datos
+por ejemplos ficticios; revisa el resultado antes de descargarlo o compartirlo,
+porque la salida debe validarse manualmente.
 
 ## Antes de entregar
 

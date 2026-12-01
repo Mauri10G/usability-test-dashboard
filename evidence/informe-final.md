@@ -35,7 +35,7 @@ Grupal (trabajo colaborativo de cuatro integrantes organizado en cuatro sprints 
 Lineamientos aplicados de la Guía de Entrega Final: implementación integral de los módulos de Plan de evaluación, Guía y registro (edición, participante codificado, SUS), Síntesis y hallazgos, Dashboard filtrable, IA (resumen, clasificación, borrador editable y exportación `.md`/PDF), SCRUM y Comparación antes/después; cumplimiento WCAG 2.1 AA; anonimización (`P01–P06`); `.env.example` sin secretos; y repositorio evaluable en `https://github.com/Mauri10G/usability-test-dashboard` (rama `develop`).
 
 ### 2.5 Listado de equipos, materiales y recursos
-- **Equipos y materiales generales:** Computadores portátiles con Windows 11, Node.js v22.16.0, NestJS 10.4.0, TypeORM 0.3.31, `sql.js` 1.14.2, React 18.3.1, Vite 5.4.2, `jspdf`, `docx`, `sharp`, Google Gemini API, Playwright Core + Google Chrome.
+- **Equipos y materiales generales:** Computadores portátiles con Windows 11, Node.js v22.16.0, NestJS 10.4.0, TypeORM 0.3.31, `sql.js` 1.14.2, React 18.3.1, Vite 5.4.2, `jspdf`, `docx`, Google Gemini API, Playwright Core + Google Chrome.
 - **TAC empleadas:**
   - ☑ Plataformas educativas (Moodle UTA)
   - ☐ Simuladores y laboratorios virtuales
@@ -67,7 +67,7 @@ Ver tabla completa de desempeño, cálculo ítem por ítem SUS (`P01–P06`: pro
 ### 2.10 Recomendaciones
 1. Ampliar la muestra de validación con usuarios externos (≥ 15) e incluir pruebas con lectores de pantalla.
 2. Reemplazar `synchronize: true` por migraciones versionadas y añadir autenticación en despliegue productivo.
-3. Mantener el motor determinista de respaldo y el generador de bocetos para entornos sin cuota de imagen en Gemini.
+3. Anonimizar las capturas antes de enviarlas a Gemini y revisar cada prototipo HTML antes de compartirlo.
 
 ### 2.11 Referencias bibliográficas
 1. J. Brooke, "SUS: A quick and dirty usability scale," en *Usability Evaluation in Industry*, Taylor & Francis, 1996.

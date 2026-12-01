@@ -8,6 +8,7 @@ import {
 } from '../api';
 import { mensajeError, momento } from '../formato';
 import MatrizPrototipo from './MatrizPrototipo';
+import PrototipoHtml from './PrototipoHtml';
 
 const TIPOS = ['image/png', 'image/jpeg', 'image/webp'];
 const MAX_MB = 8;
@@ -23,6 +24,7 @@ export default function EvaluacionCaptura() {
   const [estado, setEstado] = useState<EstadoIa | null>(null);
   const [errorEstado, setErrorEstado] = useState<string | null>(null);
   const [archivo, setArchivo] = useState<File | null>(null);
+  const [anonimizada, setAnonimizada] = useState(false);
   const [vista, setVista] = useState<string | null>(null);
   const [errorArchivo, setErrorArchivo] = useState<string | null>(null);
   const [evaluando, setEvaluando] = useState(false);
@@ -30,8 +32,7 @@ export default function EvaluacionCaptura() {
   const [error, setError] = useState<string | null>(null);
   const [reporte, setReporte] = useState<Evaluacion | null>(null);
   const [copiado, setCopiado] = useState(false);
-  // La captura que produjo el reporte (puede cambiar el archivo elegido
-  // después), para el prototipo corregido.
+  // La captura que produjo el reporte (puede cambiar el archivo elegido después).
   const [evaluada, setEvaluada] = useState<{ archivo: File; url: string } | null>(null);
   const reporteRef = useRef<HTMLElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -75,11 +76,14 @@ export default function EvaluacionCaptura() {
     setError(null);
     setErrorArchivo(null);
     setCopiado(false);
+    setAnonimizada(false);
     if (!f) {
       setArchivo(null);
       setVista(null);
       return;
     }
+    setArchivo(null);
+    setVista(null);
     if (!TIPOS.includes(f.type)) {
       setErrorArchivo('El archivo debe ser una imagen PNG, JPG o WebP.');
       return;
@@ -97,6 +101,10 @@ export default function EvaluacionCaptura() {
     if (!archivo) {
       setErrorArchivo('Elige o pega una captura antes de evaluar.');
       inputRef.current?.focus();
+      return;
+    }
+    if (!anonimizada) {
+      setError('Confirma que la captura está anonimizada y autorizas su envío a Gemini.');
       return;
     }
     setEvaluando(true);
@@ -188,7 +196,9 @@ export default function EvaluacionCaptura() {
         />
         <p id="captura-ayuda" className="help-text">
           PNG, JPG o WebP de hasta {MAX_MB} MB. También puedes pegarla con Ctrl+V.
-          La imagen se envía a la API de Gemini de Google para analizarla.
+          La imagen se envía a Google Gemini tanto para evaluarla como para generar el prototipo HTML.
+          Oculta primero nombres, identificaciones, teléfonos, correos, direcciones y cualquier dato privado;
+          después marca la casilla para habilitar el envío.
         </p>
         {errorArchivo && (
           <p id="captura-error" className="error-text" role="alert">
@@ -205,11 +215,29 @@ export default function EvaluacionCaptura() {
           </figure>
         )}
 
+        <div className="checkbox-row">
+          <input
+            id="captura-anonimizada"
+            type="checkbox"
+            checked={anonimizada}
+            disabled={!archivo || evaluando || sinClave}
+            aria-describedby="captura-consentimiento"
+            onChange={(e) => {
+              setAnonimizada(e.target.checked);
+              setError(null);
+            }}
+          />
+          <label htmlFor="captura-anonimizada" id="captura-consentimiento">
+            Confirmo que anonimicé la captura, tengo autorización para enviarla y entiendo que
+            Gemini recibirá la imagen para la evaluación y la generación HTML.
+          </label>
+        </div>
+
         <div className="button-row">
           <button
             type="submit"
             className="submit-btn"
-            disabled={evaluando || sinClave}
+            disabled={evaluando || sinClave || !archivo || !anonimizada}
           >
             {evaluando ? 'Evaluando…' : 'Evaluar captura'}
           </button>
@@ -338,12 +366,10 @@ export default function EvaluacionCaptura() {
       )}
 
       {reporte && evaluada && (
-        <MatrizPrototipo
-          key={reporte.id}
-          reporte={reporte}
-          imagen={evaluada.archivo}
-          vistaOriginal={evaluada.url}
-        />
+        <>
+          <PrototipoHtml key={`html-${reporte.id}`} reporte={reporte} imagen={evaluada.archivo} />
+          <MatrizPrototipo key={`matriz-${reporte.id}`} reporte={reporte} />
+        </>
       )}
     </div>
   );

@@ -28,7 +28,6 @@ import {
 } from './captura.service';
 import { AnalizarDto } from './dto/analizar.dto';
 import { MatrizService } from './matriz.service';
-import { PrototipoService } from './prototipo.service';
 import { PrototipoHtmlService } from './prototipo-html.service';
 
 // multer responde "File too large" en ingles; se reemplaza por un mensaje
@@ -54,7 +53,6 @@ export class IaController {
     private readonly captura: CapturaService,
     private readonly gemini: GeminiService,
     private readonly matriz: MatrizService,
-    private readonly prototipo: PrototipoService,
     private readonly prototipoHtml: PrototipoHtmlService,
   ) {}
 
@@ -67,7 +65,6 @@ export class IaController {
         configurado: this.gemini.configurado,
         modelos: this.gemini.modelos,
         modelosCaptura: this.gemini.modelosCaptura,
-        modelosImagen: this.gemini.modelosImagen,
       },
     };
   }
@@ -111,21 +108,6 @@ export class IaController {
       disposition: `attachment; filename="${archivo}"`,
       length: contenido.length,
     });
-  }
-
-  // multipart/form-data: la captura original en "imagen" y los hallazgos
-  // de la evaluacion como lista JSON en "hallazgos".
-  @Post('generar-prototipo')
-  @HttpCode(200)
-  @UseFilters(ArchivoGrandeFilter)
-  @UseInterceptors(
-    FileInterceptor('imagen', { limits: { fileSize: MAX_BYTES_IMAGEN, files: 1 } }),
-  )
-  generarPrototipo(
-    @UploadedFile() imagen?: ArchivoSubido,
-    @Body('hallazgos') hallazgos?: string,
-  ) {
-    return this.prototipo.generar(imagen, hallazgos);
   }
 
   // Genera un documento HTML/CSS descargable de la misma captura y sus hallazgos.
