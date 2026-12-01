@@ -4,6 +4,8 @@
   "description": "Backend de Usability Test Dashboard 2.0 - Evaluaciones, Dashboard y SCRUM",
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
+    "test": "npm run build && node --test ../tests/unit/ia-metricas.test.mjs ../tests/unit/prototipo-html.test.mjs ../tests/unit/sus-y-reglas.test.mjs",
+    "test:e2e": "node --test ../tests/e2e/api-flujo.test.mjs",
     "start": "node dist/main.js",
     "start:dev": "ts-node-dev --respawn --transpile-only src/main.ts",
     "seed": "ts-node-dev --transpile-only src/database/seed.ts",

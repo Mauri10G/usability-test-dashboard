@@ -54,13 +54,13 @@ Lineamientos aplicados de la Guía de Entrega Final: implementación integral de
 6. **Pruebas automatizadas y trazabilidad:** [`tests/`](../tests/) y [`evidence/trazabilidad.md`](./trazabilidad.md)
 
 ### 2.7 Resultados obtenidos
-Ver tabla completa de desempeño, cálculo ítem por ítem SUS (`P01–P06`: promedio 30,8 → 85,8; éxito 33 % → 100 %; tiempo 52,8 s → 18,8 s; errores 13 → 0) y limitaciones en [`evaluation/protocolo-y-resultados.md`](../evaluation/protocolo-y-resultados.md).
+Ver tabla completa de desempeño, cálculo ítem por ítem SUS (`P01–P06`: promedio 30,0 → 86,7, recalculado desde las respuestas transcritas) y limitaciones en [`evaluation/protocolo-y-resultados.md`](../evaluation/protocolo-y-resultados.md). Los porcentajes de éxito y tiempos quedan pendientes de cotejo con las hojas originales de cada sesión.
 
 ### 2.8 Habilidades blandas empleadas en la práctica
 ☑ Liderazgo · ☑ Trabajo en equipo · ☑ Comunicación asertiva · ☑ La empatía · ☑ Pensamiento crítico · ☑ Flexibilidad · ☑ La resolución de conflictos · ☑ Adaptabilidad · ☑ Responsabilidad
 
 ### 2.9 Conclusiones
-1. El diagnóstico heurístico de Nielsen identificó 23 hallazgos sobre `dee5f22` cuya corrección fundamentada en IHC elevó el éxito al 100 %, redujo el tiempo en 64 % y aumentó el SUS de 30,8 a 85,8 puntos.
+1. El diagnóstico heurístico de Nielsen identificó 23 hallazgos sobre `dee5f22` que fundamentaron las mejoras de IHC. El SUS recalculado desde las respuestas transcritas pasa de 30,0 a 86,7; los resultados de éxito y tiempo deben validarse contra los registros originales antes de atribuir la mejora.
 2. La arquitectura React + NestJS + SQLite garantiza persistencia transaccional, edición/comparación de evaluaciones y cobertura automatizada en `tests/`.
 3. El módulo de IA ofrece análisis UX con Gemini y respaldo determinista, revisión humana editable y exportación `.md`/PDF.
 

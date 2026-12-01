@@ -61,10 +61,14 @@ export default function AnalisisIA() {
         nombre: s.nombre,
         descripcion: s.descripcion,
         criteriosText: s.criteriosAceptacion.join('\n'),
-        tareasTecnicasText: [
-          `Analizar y corregir incidencias de ${s.categoria} en interfaz`,
-          'Agregar validación y pruebas de verificación',
-        ].join('\n'),
+        tareasTecnicasText: (
+          s.tareasTecnicas.length > 0
+            ? s.tareasTecnicas
+            : [
+                `Revisar las observaciones de ${s.categoria} en las pantallas afectadas.`,
+                'Agregar pruebas de aceptación para verificar la corrección propuesta.',
+              ]
+        ).join('\n'),
         businessValue: s.businessValue,
         storyPoints: s.storyPoints,
         decision: 'pendiente',
@@ -271,6 +275,56 @@ export default function AnalisisIA() {
             </span>
           </section>
 
+          <section className="card" aria-labelledby="t-metricas-ia">
+            <h3 id="t-metricas-ia" className="card-title">
+              Datos de evaluación considerados
+            </h3>
+            <p className="muted" style={{ marginTop: 0 }}>
+              Métricas calculadas desde las tareas y respuestas SUS del grupo
+              seleccionado. Si cambiaste el filtro, vuelve a generar el análisis.
+            </p>
+            <div className="metrics-grid">
+              <div className="metric-tile">
+                <div className="value">{analisis.metricasEvaluacion.totalPruebas}</div>
+                <div className="label">Evaluaciones analizadas</div>
+              </div>
+              <div className="metric-tile">
+                <div className="value">
+                  {analisis.metricasEvaluacion.tasaExitoTareas === null
+                    ? '—'
+                    : `${analisis.metricasEvaluacion.tasaExitoTareas}%`}
+                </div>
+                <div className="label">
+                  Éxito en tareas ({analisis.metricasEvaluacion.tareasExitosas}/
+                  {analisis.metricasEvaluacion.totalTareas})
+                </div>
+              </div>
+              <div className="metric-tile">
+                <div className="value">
+                  {analisis.metricasEvaluacion.tiempoMedianoSegundos === null
+                    ? '—'
+                    : `${analisis.metricasEvaluacion.tiempoMedianoSegundos} s`}
+                </div>
+                <div className="label">Mediana de tiempo por tarea</div>
+              </div>
+              <div className="metric-tile">
+                <div className="value">{analisis.metricasEvaluacion.erroresTotales}</div>
+                <div className="label">Errores registrados</div>
+              </div>
+              <div className="metric-tile">
+                <div className="value">
+                  {analisis.metricasEvaluacion.susPromedio === null
+                    ? '—'
+                    : analisis.metricasEvaluacion.susPromedio}
+                </div>
+                <div className="label">
+                  SUS promedio (0–100; n=
+                  {analisis.metricasEvaluacion.evaluacionesConSus})
+                </div>
+              </div>
+            </div>
+          </section>
+
           {analisis.categorias.length > 0 && (
             <section className="card" aria-labelledby="t-categorias">
               <h3 id="t-categorias" className="card-title">
@@ -408,7 +462,7 @@ export default function AnalisisIA() {
                                       .split('\n')
                                       .map((x) => x.trim())
                                       .filter(Boolean)
-                                  : [],
+                                  : s.tareasTecnicas,
                                 hallazgoVinculado: s.evidencia
                                   .map((e) => `${e.texto} (${e.pantallaEvaluada})`)
                                   .join('; '),
@@ -459,7 +513,7 @@ export default function AnalisisIA() {
                                       .split('\n')
                                       .map((x) => x.trim())
                                       .filter(Boolean)
-                                  : [],
+                                  : s.tareasTecnicas,
                                 hallazgoVinculado: s.evidencia
                                   .map((e) => `${e.texto} (${e.pantallaEvaluada})`)
                                   .join('; '),
@@ -502,7 +556,7 @@ export default function AnalisisIA() {
                         .split('\n')
                         .map((x) => x.trim())
                         .filter(Boolean)
-                    : [];
+                    : s.tareasTecnicas;
 
                   return (
                     <article

@@ -29,6 +29,7 @@ import {
 import { AnalizarDto } from './dto/analizar.dto';
 import { MatrizService } from './matriz.service';
 import { PrototipoService } from './prototipo.service';
+import { PrototipoHtmlService } from './prototipo-html.service';
 
 // multer responde "File too large" en ingles; se reemplaza por un mensaje
 // que dice el limite.
@@ -54,6 +55,7 @@ export class IaController {
     private readonly gemini: GeminiService,
     private readonly matriz: MatrizService,
     private readonly prototipo: PrototipoService,
+    private readonly prototipoHtml: PrototipoHtmlService,
   ) {}
 
   // Para que el frontend sepa de entrada si Gemini esta disponible. Nunca
@@ -124,5 +126,19 @@ export class IaController {
     @Body('hallazgos') hallazgos?: string,
   ) {
     return this.prototipo.generar(imagen, hallazgos);
+  }
+
+  // Genera un documento HTML/CSS descargable de la misma captura y sus hallazgos.
+  @Post('generar-html-prototipo')
+  @HttpCode(200)
+  @UseFilters(ArchivoGrandeFilter)
+  @UseInterceptors(
+    FileInterceptor('imagen', { limits: { fileSize: MAX_BYTES_IMAGEN, files: 1 } }),
+  )
+  generarHtmlPrototipo(
+    @UploadedFile() imagen?: ArchivoSubido,
+    @Body('hallazgos') hallazgos?: string,
+  ) {
+    return this.prototipoHtml.generar(imagen, hallazgos);
   }
 }

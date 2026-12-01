@@ -15,9 +15,8 @@ explican debajo de cada imagen; no son parte de la interfaz.
 En el Sprint 3 los tokens quedaron como variables CSS en `:root` de `frontend/src/styles.css`.
 Diferencias entre los mockups y la implementación:
 
-- **Dashboard:** *Ver ›* abre el detalle de la prueba (`/pruebas/:id`), que permite eliminarla; la
-  edición sigue pendiente (ver [deuda técnica](../deuda-tecnica.md)). La ayuda de severidad es un
-  desplegable abierto por defecto.
+- **Dashboard:** *Ver ›* abre el detalle de la prueba (`/pruebas/:id`), que permite editarla y
+  eliminarla. La ayuda de severidad es un desplegable abierto por defecto.
 - **Formulario:** la severidad tampoco trae valor por defecto (mismo criterio que H5-1); la observación
   es un área de texto de dos líneas porque es la entrada del análisis con IA; tras registrar se ofrece
   *Registrar otra prueba de la misma pantalla* (H7-2).

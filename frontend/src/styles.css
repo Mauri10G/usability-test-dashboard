@@ -1603,6 +1603,26 @@ fieldset.observacion-box {
   }
 }
 
+.html-prototipo {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--borde-suave);
+}
+
+.html-prototipo h4 {
+  margin: 0 0 8px;
+}
+
+.html-prototipo-preview {
+  display: block;
+  width: 100%;
+  min-height: 680px;
+  margin-top: 12px;
+  border: 1px solid var(--borde-campo);
+  border-radius: 8px;
+  background: #fff;
+}
+
 /* ---- Modulo 4: Comparacion, SUS, Plan de evaluacion y Edicion IA ---- */
 .comparacion-grid {
   display: grid;

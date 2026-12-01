@@ -26,4 +26,4 @@ El detalle completo de historias `HU-01` a `HU-14` (con Business Value, Story Po
 
 - **Sprint 2 (Facilitador: Erick López):** Se consolidó la persistencia SQLite y los wireframes de alta fidelidad; se identificó como mejora incorporar filtros en el dashboard y conectar la IA.
 - **Sprint 3 (Facilitador: Mauricio Guevara):** Se integró Gemini con respaldo por reglas y se corrigieron contrastes WCAG AA; se planificó cerrar el Módulo 4 (Comparación), edición de pruebas, SUS y exportación `.md`/PDF en el Sprint 4.
-- **Sprint 4 (Cierre):** Se completó el 100 % de los módulos funcionales, pruebas unitarias/E2E y validación comparativa con incremento de SUS de 30,8 a 85,8.
+- **Sprint 4 (Cierre):** Se completaron los módulos funcionales y las pruebas unitarias/E2E. El SUS recalculado desde las respuestas transcritas es 30,0 antes y 86,7 después; las métricas de éxito y tiempo deben cotejarse con los registros originales.

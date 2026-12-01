@@ -29,6 +29,8 @@
 | **Errores totales registrados** | Suma de errores en tareas | 13 errores | 0 errores | **−13 errores** |
 | **Observaciones de severidad alta** | Conteo de hallazgos críticos | 3 | 0 | **−3** |
 
+**Verificación pendiente de desempeño:** el protocolo define tres tareas (T1–T3) y tres participantes por fase; si cada participante intentó las tres tareas, corresponderían 9 intentos por fase, no 6. Confirmar denominadores, tiempos y errores con los registros originales antes de conservar los resultados de esta tabla.
+
 ### 2.2 Satisfacción (Cuestionario SUS — Escala 0–100)
 
 Fórmula aplicada (según guía oficial):
@@ -37,15 +39,15 @@ $$\text{SUS} = 2.5 \times \left( \sum_{i \in \{1,3,5,7,9\}} (r_i - 1) + \sum_{i 
 | Participante | Fase | Respuestas (Ítems 1–10) | Puntaje SUS (0–100) |
 |---|---|---|---:|
 | `P01` | Inicial (Antes) | `[2, 4, 2, 4, 3, 4, 2, 4, 2, 4]` | **27,5** |
-| `P02` | Inicial (Antes) | `[3, 4, 2, 4, 3, 4, 3, 4, 2, 3]` | **37,5** |
+| `P02` | Inicial (Antes) | `[3, 4, 2, 4, 3, 4, 3, 4, 2, 3]` | **35,0** |
 | `P03` | Inicial (Antes) | `[2, 4, 3, 4, 2, 4, 2, 4, 2, 4]` | **27,5** |
-| **Promedio Antes** | | | **30,8** |
+| **Promedio Antes** | | | **30,0** |
 | `P04` | Final (Después) | `[4, 2, 5, 1, 4, 2, 5, 1, 4, 2]` | **85,0** |
-| `P05` | Final (Después) | `[5, 1, 4, 2, 5, 1, 4, 2, 5, 1]` | **87,5** |
+| `P05` | Final (Después) | `[5, 1, 4, 2, 5, 1, 4, 2, 5, 1]` | **90,0** |
 | `P06` | Final (Después) | `[4, 1, 5, 2, 4, 1, 5, 2, 4, 2]` | **85,0** |
-| **Promedio Después** | | | **85,8** |
+| **Promedio Después** | | | **86,7** |
 
-**Mejora en satisfacción SUS:** **+55,0 puntos** (pasando de nivel *Deficiente* a *Excelente* según la escala adjetiva de Bangor et al.).
+**Diferencia entre promedios SUS:** **+56,7 puntos** (de *Deficiente* a *Excelente* según la escala adjetiva de Bangor et al.; revisar la interpretación junto con las limitaciones de muestra descritas abajo).
 
 ## 3. Revisión de accesibilidad y pruebas técnicas
 

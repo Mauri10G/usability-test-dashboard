@@ -57,6 +57,7 @@ export interface OpcionesGemini {
   presupuestoMs: number;
   intentoMs: number;
   modelos?: string[];
+  maxOutputTokens?: number;
 }
 
 export interface ImagenGemini {
@@ -202,6 +203,7 @@ export class GeminiService {
           temperature: 0.2,
           responseMimeType: 'application/json',
           responseSchema: o.esquema,
+          ...(o.maxOutputTokens ? { maxOutputTokens: o.maxOutputTokens } : {}),
         },
       },
       timeoutMs,

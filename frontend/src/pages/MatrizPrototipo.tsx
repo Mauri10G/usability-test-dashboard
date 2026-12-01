@@ -3,7 +3,9 @@ import {
   descargarMatrizWord,
   EvaluacionCaptura,
   generarPrototipo,
+  generarPrototipoHtml,
   PrototipoCorregido,
+  PrototipoHtml,
 } from '../api';
 import { mensajeError } from '../formato';
 
@@ -35,6 +37,9 @@ export default function MatrizPrototipo({ reporte, imagen, vistaOriginal }: Prop
   const [segundos, setSegundos] = useState(0);
   const [prototipo, setPrototipo] = useState<PrototipoCorregido | null>(null);
   const [errorPrototipo, setErrorPrototipo] = useState<string | null>(null);
+  const [generandoHtml, setGenerandoHtml] = useState(false);
+  const [prototipoHtml, setPrototipoHtml] = useState<PrototipoHtml | null>(null);
+  const [errorHtml, setErrorHtml] = useState<string | null>(null);
   const matrizRef = useRef<HTMLElement>(null);
 
   // Mismo orden que el reporte y que la matriz en Word.
@@ -60,6 +65,34 @@ export default function MatrizPrototipo({ reporte, imagen, vistaOriginal }: Prop
     } finally {
       setGenerando(false);
     }
+  }
+
+  async function pedirPrototipoHtml() {
+    setGenerandoHtml(true);
+    setErrorHtml(null);
+    setPrototipoHtml(null);
+    try {
+      setPrototipoHtml(await generarPrototipoHtml(imagen, filas));
+    } catch (err) {
+      setErrorHtml(mensajeError(err, 'No se pudo generar el prototipo HTML'));
+    } finally {
+      setGenerandoHtml(false);
+    }
+  }
+
+  function descargarHtml() {
+    if (!prototipoHtml) return;
+    const blob = new Blob([prototipoHtml.html], {
+      type: 'text/html;charset=utf-8',
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `prototipo-mejorado-${nombreBase(reporte.archivo)}.html`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
   function generar() {
@@ -332,6 +365,66 @@ export default function MatrizPrototipo({ reporte, imagen, vistaOriginal }: Prop
               </ol>
             </details>
           </>
+        )}
+
+        {filas.length > 0 && (
+          <div className="html-prototipo">
+            <h4>Prototipo web descargable</h4>
+            <p className="muted">
+              Reconstruye esta misma interfaz en un archivo HTML adaptable,
+              aplicando las recomendaciones de la matriz. La maqueta es
+              independiente y no se conecta a la base de datos.
+            </p>
+            <div className="button-row">
+              <button
+                type="button"
+                className="secondary-btn"
+                onClick={pedirPrototipoHtml}
+                disabled={generandoHtml}
+              >
+                {generandoHtml
+                  ? 'Generando HTML…'
+                  : prototipoHtml
+                    ? 'Generar HTML de nuevo'
+                    : 'Generar prototipo HTML'}
+              </button>
+              {prototipoHtml && (
+                <button
+                  type="button"
+                  className="submit-btn"
+                  onClick={descargarHtml}
+                >
+                  Descargar archivo .html
+                </button>
+              )}
+            </div>
+            {generandoHtml && (
+              <p className="cargando-texto" role="status">
+                <span className="spinner" aria-hidden="true" />
+                Gemini está reconstruyendo la pantalla y aplicando las mejoras…
+              </p>
+            )}
+            {errorHtml && (
+              <div className="alert alert-error" role="alert">
+                {errorHtml}
+              </div>
+            )}
+            {prototipoHtml && (
+              <>
+                <p className="muted" role="status">
+                  HTML generado por Gemini ({prototipoHtml.modelo}) en{' '}
+                  {prototipoHtml.segundos} s. Revisa la maqueta antes de
+                  presentarla.
+                </p>
+                <iframe
+                  className="html-prototipo-preview"
+                  title="Vista previa del prototipo HTML mejorado"
+                  sandbox=""
+                  srcDoc={prototipoHtml.html}
+                />
+              </>
+            )}
+          </div>
         )}
       </section>
     </>

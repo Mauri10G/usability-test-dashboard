@@ -43,6 +43,6 @@ flowchart LR
 
 ## 4. Privacidad y manejo de errores
 
-- **Anonimización:** Las pruebas admiten códigos de participante (`P01`, `P02`, etc.) y el módulo de IA envía únicamente el texto de observaciones, severidad, pantalla e identificador técnico — nunca nombres de evaluadores ni credenciales.
+- **Anonimización:** Las pruebas admiten códigos de participante (`P01`, `P02`, etc.) y el módulo de IA envía observaciones, contexto de pantalla e identificadores técnicos junto con métricas agregadas de tareas y SUS; omite nombres de evaluadores/participantes y textos libres de objetivos/tareas. Las observaciones también son texto libre y deben anonimizarse antes de registrarlas.
 - **Credenciales:** La clave `GEMINI_API_KEY` se configura exclusivamente en `backend/.env` (excluido por `.gitignore`, con plantilla en `backend/.env.example`).
 - **Tolerancia a fallos:** Si Gemini no está configurado, excede el tiempo límite o devuelve error HTTP, `ia.service.ts` conmuta automáticamente al motor de reglas local e informa el modo utilizado al usuario. Si el backend no responde, `api.ts` muestra un mensaje claro en español indicando cómo iniciar el servidor.

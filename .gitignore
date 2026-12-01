@@ -146,3 +146,6 @@ vite.config.ts.timestamp-*
 backend/data/
 *.sqlite
 *.sqlite.lock
+
+# Local runtime-validation plans and generated test artifacts
+**/.tsupgrader/

@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { EvaluacionesService } from '../evaluaciones/evaluaciones.service';
-import { Severidad } from '../evaluaciones/entities/prueba.entity';
+import { Prueba, Severidad } from '../evaluaciones/entities/prueba.entity';
 import { HistoriasService } from '../scrum/historias.service';
 import { AnalizarDto } from './dto/analizar.dto';
 import { GeminiNoConfiguradoError, GeminiService } from './gemini.service';
@@ -65,6 +65,7 @@ export interface HistoriaSugerida {
   businessValue: number;
   storyPoints: number;
   criteriosAceptacion: string[];
+  tareasTecnicas: string[];
   motivo: string;
   evidencia: { texto: string; severidad: Severidad; pantallaEvaluada: string }[];
 }
@@ -90,10 +91,63 @@ export interface AnalisisUx {
   filtro: { pantallaEvaluada: string | null; pruebas: number | null };
   totalPruebas: number;
   totalObservaciones: number;
+  metricasEvaluacion: MetricasEvaluacion;
   resumen: { texto: string; puntos: string[] };
   categorias: ResumenCategoria[];
   observaciones: ObservacionClasificada[];
   sugerencias: HistoriaSugerida[];
+}
+
+export interface MetricasEvaluacion {
+  totalPruebas: number;
+  totalTareas: number;
+  tareasExitosas: number;
+  tasaExitoTareas: number | null;
+  tiempoMedianoSegundos: number | null;
+  erroresTotales: number;
+  evaluacionesConSus: number;
+  susPromedio: number | null;
+}
+
+function mediana(valores: number[]): number | null {
+  if (valores.length === 0) return null;
+  const ordenados = [...valores].sort((a, b) => a - b);
+  const medio = Math.floor(ordenados.length / 2);
+  return ordenados.length % 2 === 0
+    ? (ordenados[medio - 1] + ordenados[medio]) / 2
+    : ordenados[medio];
+}
+
+export function calcularMetricasEvaluacion(
+  pruebas: Prueba[],
+): MetricasEvaluacion {
+  const tareas = pruebas.flatMap((p) => p.tareas);
+  const tareasExitosas = tareas.filter((t) => t.exito).length;
+  const puntajesSus = pruebas
+    .map((p) => p.susPuntaje)
+    .filter((puntaje): puntaje is number => typeof puntaje === 'number');
+
+  return {
+    totalPruebas: pruebas.length,
+    totalTareas: tareas.length,
+    tareasExitosas,
+    tasaExitoTareas:
+      tareas.length === 0
+        ? null
+        : Math.round((tareasExitosas / tareas.length) * 100),
+    tiempoMedianoSegundos: mediana(tareas.map((t) => t.tiempoSegundos)),
+    erroresTotales: tareas.reduce((total, tarea) => total + tarea.errores, 0),
+    evaluacionesConSus: puntajesSus.length,
+    susPromedio:
+      puntajesSus.length === 0
+        ? null
+        : Number(
+            (
+              puntajesSus.reduce((total, puntaje) => total + puntaje, 0) /
+              puntajesSus.length
+            ).toFixed(1),
+          ),
+  };
 }
 
 // Texto de una historia sugerida; Gemini lo redacta y las reglas lo toman
@@ -102,6 +156,7 @@ interface TextoHistoria {
   nombre: string;
   quiero: string;
   para: string;
+  tareasTecnicas: string[];
   criterios: string[];
 }
 
@@ -142,6 +197,7 @@ export class IaService {
             pantallaFiltro.toLowerCase()) &&
         (!dto.pruebaIds?.length || dto.pruebaIds.includes(p.id)),
     );
+    const metricasEvaluacion = calcularMetricasEvaluacion(pruebas);
 
     let observaciones = pruebas.flatMap((p) =>
       p.observaciones.map((o) =>
@@ -167,7 +223,15 @@ export class IaService {
       try {
         const r = await this.gemini.generarJson<RespuestaAnalisisGemini>({
           instrucciones: instruccionesAnalisis(),
-          partes: [{ text: this.entradaGemini(observaciones, pantallaFiltro) }],
+          partes: [
+            {
+              text: this.entradaGemini(
+                observaciones,
+                pruebas,
+                pantallaFiltro,
+              ),
+            },
+          ],
           esquema: esquemaAnalisisGemini(),
           presupuestoMs: 45_000,
           intentoMs: 15_000,
@@ -196,6 +260,10 @@ export class IaService {
               nombre: h.nombre.trim(),
               quiero: h.quiero.trim().replace(/[.]$/, ''),
               para: h.para.trim().replace(/[.]$/, ''),
+              tareasTecnicas: (h.tareasTecnicas ?? [])
+                .map((t) => t?.trim())
+                .filter(Boolean)
+                .slice(0, 6),
               criterios: (h.criterios ?? [])
                 .map((c) => c?.trim())
                 .filter(Boolean)
@@ -247,6 +315,7 @@ export class IaService {
       },
       totalPruebas: pruebas.length,
       totalObservaciones: observaciones.length,
+      metricasEvaluacion,
       resumen: this.conLecturaGemini(
         this.resumir(
           pruebas.length,
@@ -286,11 +355,27 @@ export class IaService {
   // necesarios para agrupar. No incluye nombres de evaluadores.
   private entradaGemini(
     observaciones: ObservacionClasificada[],
+    pruebas: Prueba[],
     pantalla: string | null,
   ): string {
     return JSON.stringify(
       {
         filtro: pantalla ? { pantallaEvaluada: pantalla } : 'todas las pantallas',
+        metricasEvaluacion: calcularMetricasEvaluacion(pruebas),
+        evaluaciones: pruebas.map((p) => ({
+          pruebaId: p.id,
+          pantalla: p.pantallaEvaluada,
+          tareas: {
+            total: p.tareas.length,
+            exitosas: p.tareas.filter((t) => t.exito).length,
+            fallidas: p.tareas.filter((t) => !t.exito).length,
+            tiempoMedianoSegundos: mediana(
+              p.tareas.map((t) => t.tiempoSegundos),
+            ),
+            errores: p.tareas.reduce((total, t) => total + t.errores, 0),
+          },
+          susPuntaje: p.susPuntaje,
+        })),
         observaciones: observaciones.map((o) => ({
           id: o.id,
           texto: o.texto,
@@ -475,10 +560,16 @@ export class IaService {
 
     return recurrentes.map((cat) => {
       const regla = REGLAS.find((r) => r.categoria === cat.categoria)!;
-      const texto: TextoHistoria = textos.get(cat.categoria) ?? regla.historia;
-      const criterios = texto.criterios.length
+      const texto = textos.get(cat.categoria);
+      const criterios = texto?.criterios.length
         ? texto.criterios
         : regla.historia.criterios;
+      const tareasTecnicas = texto?.tareasTecnicas.length
+        ? texto.tareasTecnicas
+        : [
+            `Revisar las observaciones de ${cat.nombre.toLowerCase()} en las pantallas afectadas.`,
+            'Agregar pruebas de aceptación para verificar la corrección propuesta.',
+          ];
       const evidencia = observaciones
         .filter((o) => o.categoria === cat.categoria)
         .sort((a, b) => PESO_SEVERIDAD[b.severidad] - PESO_SEVERIDAD[a.severidad])
@@ -502,11 +593,14 @@ export class IaService {
       return {
         codigoSugerido: codigo,
         categoria: cat.categoria,
-        nombre: `${texto.nombre} (${pantallas})`,
-        descripcion: `Como evaluador de usabilidad, quiero ${texto.quiero}, para ${texto.para}.`,
+        nombre: `${texto?.nombre ?? regla.historia.nombre} (${pantallas})`,
+        descripcion:
+          `Como evaluador de usabilidad, quiero ${texto?.quiero ?? regla.historia.quiero}, ` +
+          `para ${texto?.para ?? regla.historia.para}.`,
         businessValue,
         storyPoints: regla.historia.storyPoints,
         criteriosAceptacion: criterios,
+        tareasTecnicas,
         motivo:
           `${cat.motivoRecurrente} ` +
           `${plural(cat.observaciones, 'observación', 'observaciones')} de ` +

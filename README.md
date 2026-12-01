@@ -5,13 +5,13 @@ Aplicación web para registrar pruebas de usabilidad, visualizar métricas filtr
 Modulos incluidos:
 1. **Evaluaciones de usabilidad (`evaluaciones`)**: registro y edición (`PATCH /evaluaciones/:id`), plan de evaluación, participante codificado, tareas, observaciones y cuestionario SUS (0–100). (HU-01, HU-09, HU-13)
 2. **Dashboard de resultados (`dashboard`)**: métricas filtrables por pantalla, evaluador y fechas, SUS promedio, severidad y problemas frecuentes. (HU-02, HU-14)
-3. **IA para análisis UX y Sprint Backlog (`ia`)**: resumen y clasificación por categoría UX con Gemini (y respaldo por reglas), revisión humana editable, exportación a `.md` y `.pdf`, evaluación heurística de capturas y prototipos boceto. (HU-04, HU-05)
+3. **IA para análisis UX y Sprint Backlog (`ia`)**: clasificación de observaciones con Gemini (y respaldo por reglas), métricas de tareas/SUS como contexto, revisión humana editable, exportación a `.md` y `.pdf`, evaluación heurística de capturas y prototipos visuales/HTML. (HU-04, HU-05)
 4. **Comparación antes y después (`comparacion`)**: contraste lado a lado de métricas de éxito, tiempo, errores, severidad y puntaje SUS. (HU-03)
 5. **SCRUM (`scrum`)**: Product Backlog priorizado por Cociente de Decisión con exportación `.md`/`.pdf`, tablero Kanban y retrospectivas. (HU-06, HU-07, HU-08)
 
 ## Estructura del repositorio
 
-- `backend/` — API NestJS + TypeORM + SQLite (`sql.js`)
+- `backend/` — API NestJS + TypeORM + SQLite (`sql.js`), organizada en cuatro módulos: evaluaciones, dashboard, IA y SCRUM.
 - `frontend/` — App React + TypeScript + Vite (`jspdf`)
 - `tests/` — Pruebas unitarias y E2E (`node --test`)
 - `docs/` — Diagnóstico heurístico, arquitectura, diseño UX/IHC, wireframes y capturas (`diagnostico/`, `sprint-3/`, `sprint-4/`)
@@ -29,18 +29,18 @@ Modulos incluidos:
     tasa de exito, observaciones por severidad, problemas mas frecuentes
     (la misma tarea agrupada entre pruebas), tiempo promedio. Se puede
     filtrar por pantalla, evaluador y fechas. HU-02, HU-14.
-  - `ia`: modulo 3. Lee las observaciones de texto libre de las pruebas y
-    devuelve un resumen automatico, la clasificacion por categoria UX
-    (navegacion, formularios, accesibilidad, rendimiento, retroalimentacion,
-    contenido, visualizacion) y una historia de usuario sugerida por cada
-    problema recurrente. HU-04, HU-05. Ver "Como funciona el analisis con IA".
+  - `ia`: modulo 3. Lee observaciones y métricas agregadas de tareas (éxito,
+    mediana de tiempo, errores y SUS) y devuelve un resumen, la clasificación
+    UX y un borrador de historia con tareas técnicas y criterios de aceptación
+    para problemas recurrentes. El contexto enviado a Gemini omite nombres de
+    evaluadores y participantes. HU-04, HU-05. Ver "Como funciona el analisis con IA".
   - `scrum`: Product Backlog (HU-06), tablero Kanban (HU-07) y
     retrospectivas (HU-08). CRUD completo, ver endpoints abajo.
   - Los datos se guardan en una base de datos **SQLite** con TypeORM, en
     `backend/data/usability.sqlite`. El archivo se crea solo la primera vez
     que arranca el backend. Se puede cambiar la ruta con la variable
     `DB_PATH`.
-- `frontend/` — App en React con siete pantallas:
+- `frontend/` — App en React con estas rutas funcionales:
   - `/` Dashboard de resultados, consume `GET /dashboard/metrics`. Sigue
     el mockup de alta fidelidad: filtros, hora de actualizacion, leyenda
     de severidad, problemas mas frecuentes y fecha en las ultimas pruebas.
@@ -49,8 +49,11 @@ Modulos incluidos:
     etiquetas asociadas, ayudas, resultado sin valor por defecto y
     contraste WCAG AA.
   - `/pruebas/:id` Detalle de una prueba, con opcion de eliminarla.
+  - `/pruebas/:id/editar` Edición de una prueba registrada.
   - `/analisis-ia` Analisis UX con IA, consume `POST /ia/analizar`. Permite
     agregar al backlog las historias sugeridas.
+  - `/evaluacion-captura` Evalúa capturas, muestra hallazgos, matriz y prototipos visuales/HTML.
+  - `/comparacion` Compara resultados iniciales y finales, incluidos SUS.
   - `/backlog` Product Backlog priorizado por Cociente de Decision.
   - `/tablero` Tablero Kanban: Por hacer, En progreso, Hecho.
   - `/retrospectiva` Registro e historial de retrospectivas.
@@ -86,6 +89,12 @@ GEMINI_API_KEY=tu_clave
 Sin clave el sistema sigue funcionando: el analisis de observaciones usa
 las reglas por palabras clave y la evaluacion de capturas avisa que
 necesita la clave. Al cambiar el `.env` hay que reiniciar el backend.
+
+#### Pruebas
+
+Desde `backend/`, ejecuta `npm test` para compilar y correr las pruebas
+unitarias. Para la prueba E2E del API, inicia el backend en otra terminal y
+ejecuta `npm run test:e2e`; esta prueba crea y elimina evaluaciones de ejemplo.
 
 #### Datos iniciales y correcciones
 
@@ -152,6 +161,7 @@ VITE_API_URL=http://localhost:3000
 | POST | `/ia/evaluar-captura` | Evaluacion heuristica (10 heuristicas de Nielsen) de una captura con Gemini. `multipart/form-data` con la imagen en el campo `imagen` (PNG, JPG o WebP, hasta 8 MB). Devuelve un `id` y guarda el reporte (no la imagen) en la tabla `evaluaciones_captura` |
 | GET | `/ia/matriz/:id` | Matriz de esa evaluacion en Word (`.docx`, A4 horizontal): resumen por severidad y una fila por hallazgo con Heuristica, Severidad, Problema, Donde y Recomendacion |
 | POST | `/ia/generar-prototipo` | Version corregida de la captura. `multipart/form-data` con `imagen` y `hallazgos` (lista JSON). Responde `modo: gemini` (imagen de un modelo de Gemini) o `modo: boceto` (wireframe dibujado en el servidor) |
+| POST | `/ia/generar-html-prototipo` | Genera un documento HTML/CSS independiente a partir de la captura y sus hallazgos. Recibe `multipart/form-data` con `imagen` y `hallazgos`; requiere Gemini y rechaza scripts y recursos externos |
 | GET | `/scrum/historias` | Backlog priorizado. Filtros: `?sprint=2`, `?sprint=backlog`, `?estado=en_progreso` |
 | GET | `/scrum/historias/:id` | Una historia |
 | POST | `/scrum/historias` | Crea una historia |
@@ -189,8 +199,12 @@ y la pantalla `/analisis-ia` lo muestra junto al resumen.
 - Se prueban varios modelos en orden (`GEMINI_MODELOS`); si uno devuelve
   HTTP 503 por alta demanda o no responde en 15 s, se pasa al siguiente.
   El tope total es 45 s antes de caer a las reglas.
-- Solo se envia a Gemini el texto de las observaciones, su severidad, la
-  pantalla y el id de la prueba; no se envian nombres de evaluadores.
+- Se envían las observaciones, su severidad, la pantalla, ids técnicos de
+  prueba y métricas numéricas agregadas de cada evaluación (tareas exitosas y
+  fallidas, mediana de tiempo, errores y SUS). No se envían nombres de
+  evaluadores o participantes ni los textos libres de objetivos o tareas.
+  Revisa y anonimiza las observaciones antes de registrarlas: también son
+  contenido libre y se envían al proveedor de IA.
 
 ### Reglas de respaldo
 
@@ -279,9 +293,22 @@ asi que en la practica sale el boceto (10 a 35 s, segun lo que tarde Gemini
 en leer la estructura). Es un boceto para discutir las correcciones, no un
 diseno final. Ejemplo: `docs/evidencia/sprint-3/prototipo-boceto-dashboard-3d.png`.
 
-## Pendiente
+En la misma pantalla aparece **Generar prototipo HTML**. Gemini reconstruye
+la interfaz de la captura, conserva el contenido reconocible, aplica las
+recomendaciones y devuelve un documento HTML5 adaptable que se puede previsualizar
+y descargar. El archivo incluye CSS, no ejecuta JavaScript ni carga recursos
+externos; los controles son una maqueta visual y no guardan información ni se
+conectan con la aplicación. La generación falla con un mensaje visible si
+Gemini no está configurado o no responde; no se presenta una imagen como si
+fuera HTML funcional.
 
-- Editar una prueba registrada (el detalle ya permite verla y eliminarla).
-- Sumar el modulo 4 (rediseño y evidencia de mejora, HU-03).
-- Capturas de evidencia del diagnostico heuristico y el resto de la
-  [deuda tecnica](docs/deuda-tecnica.md).
+## Antes de entregar
+
+- Confirmar que el docente puede acceder al repositorio y que la rama/versión
+  evaluable está identificada.
+- Añadir y verificar los enlaces activos al prototipo navegable y al aplicativo
+  desplegado, o mantener instrucciones locales completas.
+- Adjuntar evidencia real del flujo de HTML generado y descargado, así como las
+  evidencias de evaluación y accesibilidad requeridas.
+- Revisar los pendientes de infraestructura y evidencia de
+  [deuda técnica](docs/deuda-tecnica.md).

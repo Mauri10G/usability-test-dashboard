@@ -8,6 +8,7 @@ import { GeminiService } from './gemini.service';
 import { CapturaService } from './captura.service';
 import { MatrizService } from './matriz.service';
 import { PrototipoService } from './prototipo.service';
+import { PrototipoHtmlService } from './prototipo-html.service';
 import { EvaluacionCapturaEntity } from './entities/evaluacion-captura.entity';
 
 // Modulo 3: IA para analisis UX (HU-04, HU-05). Usa la API de Gemini cuando
@@ -21,6 +22,13 @@ import { EvaluacionCapturaEntity } from './entities/evaluacion-captura.entity';
     TypeOrmModule.forFeature([EvaluacionCapturaEntity]),
   ],
   controllers: [IaController],
-  providers: [IaService, GeminiService, CapturaService, MatrizService, PrototipoService],
+  providers: [
+    IaService,
+    GeminiService,
+    CapturaService,
+    MatrizService,
+    PrototipoService,
+    PrototipoHtmlService,
+  ],
 })
 export class IaModule {}

@@ -358,6 +358,7 @@ export interface HistoriaSugerida {
   businessValue: number;
   storyPoints: number;
   criteriosAceptacion: string[];
+  tareasTecnicas: string[];
   motivo: string;
   evidencia: {
     texto: string;
@@ -385,6 +386,16 @@ export interface AnalisisUx {
   filtro: { pantallaEvaluada: string | null; pruebas: number | null };
   totalPruebas: number;
   totalObservaciones: number;
+  metricasEvaluacion: {
+    totalPruebas: number;
+    totalTareas: number;
+    tareasExitosas: number;
+    tasaExitoTareas: number | null;
+    tiempoMedianoSegundos: number | null;
+    erroresTotales: number;
+    evaluacionesConSus: number;
+    susPromedio: number | null;
+  };
   resumen: { texto: string; puntos: string[] };
   categorias: ResumenCategoria[];
   observaciones: ObservacionClasificada[];
@@ -482,6 +493,12 @@ export interface PrototipoCorregido {
   }[];
 }
 
+export interface PrototipoHtml {
+  html: string;
+  modelo: string;
+  segundos: number;
+}
+
 // Version corregida de la captura: Gemini (imagen) o boceto automatico.
 export async function generarPrototipo(
   imagen: File,
@@ -492,5 +509,20 @@ export async function generarPrototipo(
   datos.append('hallazgos', JSON.stringify(hallazgos));
   return manejarRespuesta(
     await pedir('/ia/generar-prototipo', { method: 'POST', body: datos }),
+  );
+}
+
+export async function generarPrototipoHtml(
+  imagen: File,
+  hallazgos: HallazgoCaptura[],
+): Promise<PrototipoHtml> {
+  const datos = new FormData();
+  datos.append('imagen', imagen);
+  datos.append('hallazgos', JSON.stringify(hallazgos));
+  return manejarRespuesta(
+    await pedir('/ia/generar-html-prototipo', {
+      method: 'POST',
+      body: datos,
+    }),
   );
 }
